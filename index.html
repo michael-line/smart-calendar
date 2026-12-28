@@ -70,6 +70,11 @@
       background: #eff6ff;
       border: 2px solid #2563eb;
       font-weight: 600;
+      resize: vertical;
+      min-height: 58px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
     .title-input:focus {
       outline: none;
@@ -93,7 +98,6 @@
       border: 1px solid rgba(0,0,0,.1); vertical-align: middle; text-decoration: none;
       flex-shrink: 0;
     }
-    /* 鈍角方框標籤 */
     .tag-pill.short {
       min-width: 24px;
       height: 22px;
@@ -140,7 +144,6 @@
     .kind-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; flex-shrink: 0; margin-top: 3px; cursor: pointer; }
     .event-title-wrap { flex: 1; min-width: 0; }
 
-    /* 標籤、標題、備註標示盡量同一行 */
     .event-line {
       display: flex;
       flex-wrap: nowrap;
@@ -208,6 +211,33 @@
     .attach-thumbs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
     .attach-thumbs img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
 
+    /* 長按完整標題氣泡 */
+    .title-popover {
+      position: fixed;
+      z-index: 90;
+      max-width: min(92vw, 520px);
+      background: #111827;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.32);
+      font-size: 0.96em;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      display: none;
+    }
+    .title-popover-actions {
+      margin-top: 8px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .title-popover-actions button {
+      padding: 3px 9px;
+      font-size: 0.82em;
+    }
+
     .drag-ghost {
       position: fixed;
       z-index: 80;
@@ -224,7 +254,6 @@
       text-overflow: ellipsis;
     }
 
-    /* 搜尋對話框 */
     .search-status-row { display: flex; gap: 6px; align-items: center; font-size: 0.84em; flex-wrap: wrap; }
     .search-results { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow: auto; }
     .search-item {
@@ -235,7 +264,6 @@
     .search-snippet { font-size: 0.82em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .search-actions { display: flex; gap: 5px; flex-shrink: 0; }
 
-    /* 標籤管理 */
     .tag-edit-banner {
       background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
       padding: 6px 10px; border-radius: 8px; font-size: 0.85em;
@@ -342,6 +370,15 @@
     <section id="viewContainer"></section>
   </main>
 
+  <!-- 長按完整標題氣泡 -->
+  <div id="titlePopover" class="title-popover" role="tooltip">
+    <div id="titlePopoverText"></div>
+    <div class="title-popover-actions">
+      <button type="button" id="titlePopoverEdit" class="primary">編輯</button>
+      <button type="button" id="titlePopoverClose">關閉</button>
+    </div>
+  </div>
+
   <!-- 搜尋對話框 -->
   <dialog id="searchDialog">
     <div class="modal-header">
@@ -369,8 +406,8 @@
       <div class="modal-body">
         <input type="hidden" id="evtId" />
 
-        <label style="color:#1d4ed8; font-weight:700;">標題
-          <input type="text" id="evtTitle" class="title-input" required placeholder="例如：確認年度報表 / [紅]急件[/紅] 管委會開會" />
+        <label style="color:#1d4ed8; font-weight:700;">標題（完整顯示）
+          <textarea id="evtTitle" class="title-input" rows="2" required placeholder="例如：確認年度報表 / [紅]急件[/紅] 管委會開會"></textarea>
         </label>
         <div class="color-toolbar" data-target="evtTitle">
           <span>標題分段色：</span>
@@ -533,6 +570,7 @@
     let modalStyleTouched = false;
     let editingTagOriginalName = '';
     let dragState = null;
+    let popoverEventId = '';
 
     const COLOR_MAP = {
       '紅': '#b91c1c',
@@ -637,6 +675,40 @@
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
     }
+
+    function autoGrowTitleTextarea() {
+      const el = document.getElementById('evtTitle');
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(220, Math.max(58, el.scrollHeight + 4)) + 'px';
+    }
+
+    function showTitlePopover(evt, anchorRect) {
+      const pop = document.getElementById('titlePopover');
+      popoverEventId = evt.id;
+      document.getElementById('titlePopoverText').textContent = stripColorTags(evt.title);
+      pop.style.display = 'block';
+      const top = Math.min(window.innerHeight - pop.offsetHeight - 12, Math.max(12, anchorRect.bottom + 6));
+      const left = Math.min(window.innerWidth - pop.offsetWidth - 12, Math.max(12, anchorRect.left));
+      pop.style.top = `${top}px`;
+      pop.style.left = `${left}px`;
+    }
+    function hideTitlePopover() {
+      document.getElementById('titlePopover').style.display = 'none';
+      popoverEventId = '';
+    }
+    document.getElementById('titlePopoverClose').onclick = hideTitlePopover;
+    document.getElementById('titlePopoverEdit').onclick = () => {
+      const id = popoverEventId;
+      hideTitlePopover();
+      if (id) openEventModal(id);
+    };
+    document.addEventListener('pointerdown', (e) => {
+      const pop = document.getElementById('titlePopover');
+      if (pop.style.display === 'block' && !pop.contains(e.target) && !e.target.closest('.event-title')) {
+        hideTitlePopover();
+      }
+    });
 
     async function apiGet(params = {}) {
       const q = new URLSearchParams({ action: 'bootstrap', token: CONFIG.TOKEN, ...params });
@@ -819,10 +891,55 @@
     }
 
     function attachDragHandlers(container, date, canReorder) {
-      if (!canReorder) return;
       const cards = Array.from(container.querySelectorAll('.event-card'));
 
       cards.forEach(card => {
+        const evtObj = state.events.find(x => x.id === card.dataset.id);
+        const titleEl = card.querySelector('.event-title');
+
+        if (titleEl && evtObj) {
+          let pressTimer = null;
+          let longPressed = false;
+          let startX = 0;
+          let startY = 0;
+
+          titleEl.addEventListener('pointerdown', (e) => {
+            if (e.button && e.button !== 0) return;
+            longPressed = false;
+            startX = e.clientX;
+            startY = e.clientY;
+            pressTimer = setTimeout(() => {
+              longPressed = true;
+              showTitlePopover(evtObj, titleEl.getBoundingClientRect());
+            }, 450);
+          });
+          titleEl.addEventListener('pointermove', (e) => {
+            if (pressTimer && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
+              clearTimeout(pressTimer);
+              pressTimer = null;
+            }
+          });
+          const cancelPress = () => {
+            if (pressTimer) {
+              clearTimeout(pressTimer);
+              pressTimer = null;
+            }
+          };
+          titleEl.addEventListener('pointerup', cancelPress);
+          titleEl.addEventListener('pointercancel', cancelPress);
+          titleEl.addEventListener('click', (e) => {
+            if (longPressed) {
+              e.preventDefault();
+              longPressed = false;
+              return;
+            }
+            hideTitlePopover();
+            openEventModal(evtObj.id);
+          });
+        }
+
+        if (!canReorder) return;
+
         card.setAttribute('draggable', 'true');
         card.addEventListener('dragstart', (e) => {
           dragState = { date, id: card.dataset.id };
@@ -862,9 +979,8 @@
         if (grip) {
           grip.addEventListener('pointerdown', (e) => {
             if (e.pointerType === 'mouse') return;
-            const startX = e.clientX;
-            const startY = e.clientY;
-            const evtObj = state.events.find(x => x.id === card.dataset.id);
+            const sX = e.clientX;
+            const sY = e.clientY;
             let active = false;
             let ghost = null;
             let currentTarget = null;
@@ -876,13 +992,13 @@
               ghost = document.createElement('div');
               ghost.className = 'drag-ghost';
               ghost.textContent = stripColorTags(evtObj?.title || '');
-              ghost.style.left = `${startX + 10}px`;
-              ghost.style.top = `${startY - 18}px`;
+              ghost.style.left = `${sX + 10}px`;
+              ghost.style.top = `${sY - 18}px`;
               document.body.appendChild(ghost);
             }, 150);
 
             const onMove = (ev) => {
-              if (!active && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 12) {
+              if (!active && Math.hypot(ev.clientX - sX, ev.clientY - sY) > 12) {
                 clearTimeout(timer);
                 cleanup();
                 return;
@@ -988,14 +1104,13 @@
                   <div class="event-line">
                     ${tagsHtml}
                     <span class="event-title ${isDone ? 'completed' : ''}"
-                          onclick="openEventModal('${e.id}')"
                           title="${escapeAttr(stripColorTags(e.title))}"
                           style="color:${st.color || '#1f2937'};background:${isDone ? '#e5e7eb' : (st.bg || 'transparent')};font-weight:${st.bold ? 700 : 400};">
                       ${renderRichTextHtml(e.title)}
                     </span>
                     ${badgeHtml}
                     ${hasDetail
-                      ? `<button type="button" id="toggle-${e.id}" class="detail-toggle-btn ${isOpen ? 'open' : ''}" onclick="toggleDetail('${e.id}')">${badges.join('')} ▾</button>`
+                      ? `<button type="button" id="toggle-${e.id}" class="detail-toggle-btn ${isOpen ? 'open' : ''}" onclick="toggleDetail('${e.id}')">${badges.join(' ')} ▾</button>`
                       : ''}
                   </div>
                   ${hasDetail ? `
@@ -1227,6 +1342,7 @@
         const wrapped = `[${colorName}]${selected}[/${colorName}]`;
         input.value = input.value.slice(0, start) + wrapped + input.value.slice(end);
         input.focus();
+        if (targetId === 'evtTitle') autoGrowTitleTextarea();
         updateStylePreview();
       });
     });
@@ -1267,6 +1383,7 @@
     }
 
     function openEventModal(id = null, defaultDate = null) {
+      hideTitlePopover();
       const dlg = document.getElementById('eventDialog');
       const evt = id ? state.events.find(e => e.id === id) : null;
       modalStyleTouched = false;
@@ -1314,6 +1431,7 @@
 
       document.getElementById('btnDeleteEvent').style.display = evt ? 'inline-block' : 'none';
       dlg.showModal();
+      autoGrowTitleTextarea();
 
       if (!evt) {
         setTimeout(() => {
@@ -1346,7 +1464,11 @@
       });
     }
 
-    ['evtTitle', 'evtNote', 'evtBold'].forEach(id => {
+    document.getElementById('evtTitle').addEventListener('input', () => {
+      autoGrowTitleTextarea();
+      updateStylePreview();
+    });
+    ['evtNote', 'evtBold'].forEach(id => {
       document.getElementById(id).addEventListener('input', updateStylePreview);
       document.getElementById(id).addEventListener('change', updateStylePreview);
     });

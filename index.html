@@ -56,7 +56,7 @@
     }
     button { cursor: pointer; font-weight: 600; transition: .12s; white-space: nowrap; }
     button:hover:not(:disabled) { background: #f3f4f6; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     button.primary:hover:not(:disabled) { background: var(--primary-hover); }
     button.sync { background: #ecfdf5; color: #065f46; border-color: #6ee7b7; }
@@ -64,7 +64,6 @@
     button.danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
     button.active { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
 
-    /* 明顯的標題列輸入框 */
     .title-input {
       width: 100%;
       margin-top: 4px;
@@ -89,10 +88,11 @@
     }
     .filter-group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
     .tag-pill {
-      display: inline-flex; align-items: center; gap: 3px;
-      padding: 1px 6px; border-radius: 999px; font-size: 0.78em; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+      padding: 1px 6px; border-radius: 999px; font-size: 0.78em; font-weight: 700;
       border: 1px solid rgba(0,0,0,.08); vertical-align: middle; text-decoration: none;
     }
+    .tag-pill.short { min-width: 22px; padding: 1px 4px; }
     .source-badge {
       display: inline-flex; align-items: center;
       padding: 1px 5px; border-radius: 5px; font-size: 0.72em; font-weight: 700;
@@ -123,7 +123,8 @@
     .event-line { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; line-height: 1.38; }
     .event-title { display: inline; padding: 1px 5px; border-radius: 5px; word-break: break-word; cursor: pointer; }
     .event-title:hover { filter: brightness(0.97); }
-    .time-inline { font-size: 0.78em; color: var(--muted); white-space: nowrap; font-weight: 600; }
+    .move-btns { display: inline-flex; flex-direction: column; gap: 1px; flex-shrink: 0; }
+    .move-btn { padding: 0 4px; font-size: 0.66em; line-height: 1.15; border-radius: 4px; color: var(--muted); }
     .completed {
       text-decoration: line-through;
       text-decoration-thickness: 2px;
@@ -180,6 +181,17 @@
     .search-item-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
     .search-snippet { font-size: 0.82em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .search-actions { display: flex; gap: 5px; flex-shrink: 0; }
+
+    /* 標籤管理 */
+    .tag-edit-banner {
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+      padding: 6px 10px; border-radius: 8px; font-size: 0.85em;
+      display: none; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .tag-manage-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: #fafafa;
+    }
 
     .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
     .cal-dow { text-align: center; font-weight: 700; color: var(--muted); padding: 4px 0; font-size: 0.82em; }
@@ -427,13 +439,17 @@
       <button type="button" id="closeTagsDialog">✕</button>
     </div>
     <div class="modal-body">
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div id="tagEditBanner" class="tag-edit-banner">
+        <span id="tagEditText"></span>
+        <button type="button" id="btnCancelTagEdit">取消修改</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <input type="text" id="newTagName" placeholder="標籤名稱（如：急件）" style="flex:1; min-width:140px;" />
         <input type="color" id="newTagBg" value="#e0e7ff" title="標籤底色" />
         <input type="color" id="newTagColor" value="#3730a3" title="標籤文字色" />
-        <button type="button" id="btnSaveTag" class="primary">新增/更新</button>
+        <button type="button" id="btnSaveTag" class="primary">新增</button>
       </div>
-      <div id="tagsManageList" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;"></div>
+      <div id="tagsManageList" style="display:flex; flex-direction:column; gap:6px; margin-top:6px;"></div>
     </div>
   </dialog>
 
@@ -462,6 +478,7 @@
 
     let searchStatusFilter = 'all';
     let modalStyleTouched = false;
+    let editingTagOriginalName = '';
 
     const COLOR_MAP = {
       '紅': '#b91c1c',
@@ -508,6 +525,10 @@
       if (!t || t === 'allDay') return '全天';
       const match = String(t).match(/(\d{2}:\d{2})/);
       return match ? match[1] : '全天';
+    }
+    function firstChar(s) {
+      const arr = Array.from(String(s || '').trim());
+      return arr[0] || '';
     }
     function cleanNoteText(raw) {
       let s = String(raw || '');
@@ -586,7 +607,10 @@
       try {
         const data = await apiGet();
         state.tags = (data.tags && data.tags.length) ? data.tags : DEMO_TAGS;
-        state.events = data.events || [];
+        state.events = (data.events || []).map((e, i) => ({
+          ...e,
+          order: typeof e.order === 'number' ? e.order : i
+        }));
         render();
       } catch (err) {
         showToast('讀取失敗：' + err.message);
@@ -636,21 +660,26 @@
         const bc = b.is_completed ? 1 : 0;
         if (ac !== bc) return ac - bc;
       }
+      const dateCmp = String(a.date).localeCompare(String(b.date));
+      if (state.view === 'agenda' && state.singleDayMode && dateCmp === 0) {
+        const oa = typeof a.order === 'number' ? a.order : 0;
+        const ob = typeof b.order === 'number' ? b.order : 0;
+        if (oa !== ob) return oa - ob;
+      }
       const tagA = primaryTag(a);
       const tagB = primaryTag(b);
       const tagCmp = tagA.localeCompare(tagB, 'zh-Hant');
-      const dateCmp = String(a.date).localeCompare(String(b.date));
 
       if (state.sortMode === 'tag_asc_date') {
-        return tagCmp || dateCmp || formatTimeLabel(a.time).localeCompare(formatTimeLabel(b.time));
+        return tagCmp || dateCmp || ((a.order ?? 0) - (b.order ?? 0));
       }
       if (state.sortMode === 'tag_desc_date') {
-        return (-tagCmp) || dateCmp || formatTimeLabel(a.time).localeCompare(formatTimeLabel(b.time));
+        return (-tagCmp) || dateCmp || ((a.order ?? 0) - (b.order ?? 0));
       }
       if (state.sortMode === 'date_asc_tag') {
-        return dateCmp || tagCmp || formatTimeLabel(a.time).localeCompare(formatTimeLabel(b.time));
+        return dateCmp || ((a.order ?? 0) - (b.order ?? 0)) || tagCmp;
       }
-      return (-dateCmp) || tagCmp || formatTimeLabel(a.time).localeCompare(formatTimeLabel(b.time));
+      return (-dateCmp) || ((a.order ?? 0) - (b.order ?? 0)) || tagCmp;
     }
 
     function filteredEvents() {
@@ -686,7 +715,8 @@
     function renderTagsHtml(tags) {
       return (tags || []).map(tag => {
         const ts = getTagStyle(tag);
-        return `<span class="tag-pill" style="background:${ts.bg_color};color:${ts.color};">${escapeHtml(tag)}</span>`;
+        const ch = firstChar(tag);
+        return `<span class="tag-pill short" title="${escapeAttr(tag)}" style="background:${ts.bg_color};color:${ts.color};">${escapeHtml(ch)}</span>`;
       }).join('');
     }
 
@@ -698,6 +728,36 @@
       const isOpen = state.expandedIds.has(id);
       if (panel) panel.classList.toggle('open', isOpen);
       if (btn) btn.classList.toggle('open', isOpen);
+    }
+
+    async function moveEventOrder(date, id, dir) {
+      const dayItems = state.events
+        .filter(e => e.date === date)
+        .slice()
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      const idx = dayItems.findIndex(e => e.id === id);
+      const targetIdx = idx + dir;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= dayItems.length) return;
+
+      const tmp = dayItems[idx];
+      dayItems[idx] = dayItems[targetIdx];
+      dayItems[targetIdx] = tmp;
+
+      const changed = [];
+      dayItems.forEach((evt, i) => {
+        if (evt.order !== i) {
+          evt.order = i;
+          changed.push(evt);
+        }
+      });
+      render();
+      try {
+        for (const evt of changed) {
+          await apiPost({ action: 'upsertEvent', event: evt });
+        }
+      } catch (err) {
+        showToast('排序儲存失敗：' + err.message);
+      }
     }
 
     function renderAgenda() {
@@ -715,7 +775,8 @@
 
       container.innerHTML = dates.map(date => {
         const items = groups[date] || [];
-        const cards = items.length ? items.map(e => {
+        const canReorder = state.singleDayMode && !state.activeTag;
+        const cards = items.length ? items.map((e, idx) => {
           const st = e.style || {};
           const tagsHtml = renderTagsHtml(e.tags);
           const badgeHtml = renderSourceBadge(e.source);
@@ -746,6 +807,13 @@
             ? `<input class="kind-icon" type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleComplete('${e.id}', this.checked)" />`
             : `<span class="kind-icon" title="活動" onclick="openEventModal('${e.id}')">📅</span>`;
 
+          const moveHtml = canReorder ? `
+            <div class="move-btns">
+              <button type="button" class="move-btn" title="上移" ${idx === 0 ? 'disabled' : ''} onclick="moveEventOrder('${date}','${e.id}',-1)">▲</button>
+              <button type="button" class="move-btn" title="下移" ${idx === items.length - 1 ? 'disabled' : ''} onclick="moveEventOrder('${date}','${e.id}',1)">▼</button>
+            </div>
+          ` : '';
+
           return `
             <div class="event-card ${isDone ? 'is-done' : ''}" id="card-${e.id}">
               <div class="event-main">
@@ -759,7 +827,6 @@
                       ${renderRichTextHtml(e.title)}
                     </span>
                     ${badgeHtml}
-                    <span class="time-inline">${formatTimeLabel(e.time)}</span>
                     ${hasDetail
                       ? `<button type="button" id="toggle-${e.id}" class="detail-toggle-btn ${isOpen ? 'open' : ''}" onclick="toggleDetail('${e.id}')">${badges.join(' ')} ▾</button>`
                       : ''}
@@ -775,6 +842,7 @@
                   ` : ''}
                 </div>
               </div>
+              ${moveHtml}
             </div>
           `;
         }).join('') : `<div class="day-header" style="background:#fff;border-bottom:none;color:var(--muted);font-weight:400;">這一天沒有活動或待辦項目</div>`;
@@ -810,7 +878,7 @@
         const chips = dayEvents.slice(0, 4).map(e => {
           const st = e.style || {};
           const icon = e.type === 'task' ? (e.is_completed ? '☑' : '☐') : '📅';
-          const tagPrefix = (e.tags || []).join(' ');
+          const tagPrefix = (e.tags || []).map(t => firstChar(t)).join(' ');
           return `<div class="cal-item ${e.is_completed ? 'completed' : ''}"
                        style="color:${st.color || '#1f2937'};background:${e.is_completed ? '#e5e7eb' : (st.bg || '#f3f4f6')};font-weight:${st.bold ? 700 : 400};">
                     ${icon} ${tagPrefix ? `[${tagPrefix}] ` : ''}${escapeHtml(stripColorTags(e.title))}
@@ -872,13 +940,17 @@
         const doneBadge = e.is_completed
           ? '<span class="tag-pill" style="background:#e5e7eb;color:#374151;">✓ 已完成</span>'
           : '';
+        const tagBadges = (e.tags || []).map(tag => {
+          const ts = getTagStyle(tag);
+          return `<span class="tag-pill" style="background:${ts.bg_color};color:${ts.color};">${escapeHtml(tag)}</span>`;
+        }).join('');
         return `
           <div class="search-item">
             <div class="search-item-top">
               <div style="min-width:0;">
-                <span class="time-inline">${escapeHtml(e.date)} ${formatTimeLabel(e.time)}</span>
+                <span style="font-size:0.78em;color:var(--muted);font-weight:600;">${escapeHtml(e.date)} ${formatTimeLabel(e.time)}</span>
                 ${doneBadge}
-                ${renderTagsHtml(e.tags)}
+                ${tagBadges}
                 <strong class="${e.is_completed ? 'completed' : ''}" style="margin-left:4px;">${renderRichTextHtml(e.title)}</strong>
               </div>
               <div class="search-actions">
@@ -1138,6 +1210,9 @@
       const customInterval = Math.min(365, Math.max(1, Number(document.getElementById('evtRepeatInterval').value) || 1));
       const customUnit = document.getElementById('evtRepeatUnit').value;
       const baseDate = document.getElementById('evtDate').value;
+      const dayMaxOrder = state.events
+        .filter(x => x.date === baseDate)
+        .reduce((max, x) => Math.max(max, typeof x.order === 'number' ? x.order : 0), -1);
 
       const basePayload = {
         type: document.getElementById('evtType').value,
@@ -1145,6 +1220,7 @@
         is_completed: document.getElementById('evtCompleted').checked,
         title: document.getElementById('evtTitle').value.trim(),
         note: document.getElementById('evtNote').value.trim(),
+        order: existing && typeof existing.order === 'number' ? existing.order : dayMaxOrder + 1,
         style: {
           color: document.getElementById('evtColor').value,
           noteColor: document.getElementById('evtNoteColor').value,
@@ -1223,20 +1299,51 @@
       }
     });
 
+    /* 標籤管理（支援真正改名與同步事件標籤） */
+    function resetTagEditState() {
+      editingTagOriginalName = '';
+      document.getElementById('newTagName').value = '';
+      document.getElementById('btnSaveTag').textContent = '新增';
+      document.getElementById('tagEditBanner').style.display = 'none';
+    }
     function renderTagsManage() {
       document.getElementById('tagsManageList').innerHTML = state.tags.map(t => `
-        <button type="button" class="tag-pill" style="background:${t.bg_color};color:${t.color};"
-                onclick="fillTagForm('${escapeHtml(t.name)}','${t.bg_color}','${t.color}')">
-          ${escapeHtml(t.name)}
-        </button>
+        <div class="tag-manage-row">
+          <span class="tag-pill" style="background:${t.bg_color};color:${t.color};">${escapeHtml(t.name)}</span>
+          <div style="display:flex;gap:5px;">
+            <button type="button" onclick="fillTagForm('${escapeAttr(t.name)}','${escapeAttr(t.bg_color)}','${escapeAttr(t.color)}')">修改</button>
+            <button type="button" class="danger" onclick="removeTag('${escapeAttr(t.name)}')">刪除</button>
+          </div>
+        </div>
       `).join('');
     }
     function fillTagForm(name, bg, color) {
+      editingTagOriginalName = name;
       document.getElementById('newTagName').value = name;
       document.getElementById('newTagBg').value = bg;
       document.getElementById('newTagColor').value = color;
+      document.getElementById('btnSaveTag').textContent = '儲存修改';
+      const banner = document.getElementById('tagEditBanner');
+      document.getElementById('tagEditText').textContent = `正在修改標籤「${name}」`;
+      banner.style.display = 'flex';
+      document.getElementById('newTagName').focus();
     }
+    async function removeTag(name) {
+      state.tags = state.tags.filter(t => t.name !== name);
+      if (state.activeTag === name) state.activeTag = '';
+      if (editingTagOriginalName === name) resetTagEditState();
+      renderTagsManage();
+      render();
+      try {
+        await apiPost({ action: 'deleteTag', name });
+        showToast(`已刪除標籤「${name}」`);
+      } catch (err) {
+        showToast(`已從畫面移除（後端若無 deleteTag 可忽略）`);
+      }
+    }
+    document.getElementById('btnCancelTagEdit').onclick = resetTagEditState;
     document.getElementById('btnTagsModal').onclick = () => {
+      resetTagEditState();
       renderTagsManage();
       document.getElementById('tagsDialog').showModal();
     };
@@ -1248,14 +1355,28 @@
         bg_color: document.getElementById('newTagBg').value,
         color: document.getElementById('newTagColor').value
       };
+      const oldName = editingTagOriginalName;
+      const isRename = Boolean(oldName && oldName !== name);
+
       try {
         await apiPost({ action: 'upsertTag', tag });
+        if (isRename) {
+          state.tags = state.tags.filter(t => t.name !== oldName);
+          if (state.activeTag === oldName) state.activeTag = name;
+          const affected = state.events.filter(ev => (ev.tags || []).includes(oldName));
+          for (const ev of affected) {
+            ev.tags = Array.from(new Set(ev.tags.map(x => x === oldName ? name : x)));
+            await apiPost({ action: 'upsertEvent', event: ev });
+          }
+          try { await apiPost({ action: 'deleteTag', name: oldName }); } catch (_) {}
+        }
         const idx = state.tags.findIndex(t => t.name === name);
         if (idx >= 0) state.tags[idx] = tag;
         else state.tags.push(tag);
+        resetTagEditState();
         renderTagsManage();
         render();
-        showToast('標籤已更新');
+        showToast(isRename ? `已將「${oldName}」改名為「${name}」` : '標籤已更新');
       } catch (err) {
         showToast('標籤儲存失敗：' + err.message);
       }

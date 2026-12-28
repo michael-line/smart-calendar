@@ -64,6 +64,21 @@
     button.danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
     button.active { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
 
+    /* 明顯的標題列輸入框 */
+    .title-input {
+      width: 100%;
+      margin-top: 4px;
+      background: #eff6ff;
+      border: 2px solid #2563eb;
+      font-weight: 600;
+    }
+    .title-input:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: #1d4ed8;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+    }
+
     .period-label { min-width: 92px; text-align: center; font-size: 0.92em; padding: 0 3px; }
     .container { max-width: 1120px; margin: 8px auto; padding: 0 8px 40px; }
 
@@ -288,6 +303,19 @@
       </div>
       <div class="modal-body">
         <input type="hidden" id="evtId" />
+
+        <label style="color:#1d4ed8; font-weight:700;">標題
+          <input type="text" id="evtTitle" class="title-input" required placeholder="例如：確認年度報表 / [紅]急件[/紅] 管委會開會" />
+        </label>
+        <div class="color-toolbar" data-target="evtTitle">
+          <span>標題分段色：</span>
+          <button type="button" class="color-chip-btn" data-color="紅" style="color:#b91c1c;">紅</button>
+          <button type="button" class="color-chip-btn" data-color="橘" style="color:#c2410c;">橘</button>
+          <button type="button" class="color-chip-btn" data-color="綠" style="color:#15803d;">綠</button>
+          <button type="button" class="color-chip-btn" data-color="藍" style="color:#1d4ed8;">藍</button>
+          <button type="button" class="color-chip-btn" data-color="紫" style="color:#6d28d9;">紫</button>
+        </div>
+
         <div class="row-2">
           <label>類型
             <select id="evtType">
@@ -316,6 +344,7 @@
               <option value="weekly">每週</option>
               <option value="monthly">每月</option>
               <option value="yearly">每年</option>
+              <option value="custom">自訂</option>
             </select>
           </label>
           <label>重複次數
@@ -323,16 +352,18 @@
           </label>
         </div>
 
-        <label>標題
-          <input type="text" id="evtTitle" required placeholder="例如：確認年度報表 / [紅]急件[/紅] 管委會開會" />
-        </label>
-        <div class="color-toolbar" data-target="evtTitle">
-          <span>標題分段色：</span>
-          <button type="button" class="color-chip-btn" data-color="紅" style="color:#b91c1c;">紅</button>
-          <button type="button" class="color-chip-btn" data-color="橘" style="color:#c2410c;">橘</button>
-          <button type="button" class="color-chip-btn" data-color="綠" style="color:#15803d;">綠</button>
-          <button type="button" class="color-chip-btn" data-color="藍" style="color:#1d4ed8;">藍</button>
-          <button type="button" class="color-chip-btn" data-color="紫" style="color:#6d28d9;">紫</button>
+        <div id="customRepeatBox" class="row-2" style="display:none;">
+          <label>自訂間隔
+            <input type="number" id="evtRepeatInterval" min="1" max="365" value="2" />
+          </label>
+          <label>自訂單位
+            <select id="evtRepeatUnit">
+              <option value="daily">天</option>
+              <option value="weekly">週</option>
+              <option value="monthly">月</option>
+              <option value="yearly">年</option>
+            </select>
+          </label>
         </div>
 
         <label>備註
@@ -456,17 +487,18 @@
       const [y, m, d] = dateStr.split('-').map(Number);
       return formatDate(new Date(y, m - 1, d + diff));
     }
-    function shiftRepeatDate(dateStr, rule, step) {
+    function shiftRepeatDate(dateStr, rule, step, interval = 1) {
       const [y, m, d] = dateStr.split('-').map(Number);
-      if (rule === 'daily') return addDays(dateStr, step);
-      if (rule === 'weekly') return addDays(dateStr, step * 7);
+      const mult = step * interval;
+      if (rule === 'daily') return addDays(dateStr, mult);
+      if (rule === 'weekly') return addDays(dateStr, mult * 7);
       if (rule === 'monthly') {
-        const target = new Date(y, m - 1 + step, 1);
+        const target = new Date(y, m - 1 + mult, 1);
         const maxDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
         return formatDate(new Date(target.getFullYear(), target.getMonth(), Math.min(d, maxDay)));
       }
       if (rule === 'yearly') {
-        const targetY = y + step;
+        const targetY = y + mult;
         const maxDay = new Date(targetY, m, 0).getDate();
         return formatDate(new Date(targetY, m - 1, Math.min(d, maxDay)));
       }
@@ -934,6 +966,12 @@
       nEl.innerHTML = renderRichTextHtml(cleanNoteText(document.getElementById('evtNote').value) || '備註顏色預覽');
     }
 
+    function syncRepeatUI() {
+      const rule = document.getElementById('evtRepeat').value;
+      document.getElementById('customRepeatBox').style.display = rule === 'custom' ? 'grid' : 'none';
+    }
+    document.getElementById('evtRepeat').addEventListener('change', syncRepeatUI);
+
     document.querySelectorAll('.color-toolbar .color-chip-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const targetId = btn.closest('.color-toolbar').dataset.target;
@@ -997,8 +1035,13 @@
       document.getElementById('evtCompleted').checked = evt ? Boolean(evt.is_completed) : false;
       document.getElementById('evtRepeat').value = 'none';
       document.getElementById('evtRepeatCount').value = 5;
+      document.getElementById('evtRepeatInterval').value = 2;
+      document.getElementById('evtRepeatUnit').value = 'daily';
       document.getElementById('repeatBox').style.display = evt ? 'none' : 'grid';
-      document.getElementById('evtTitle').value = evt ? evt.title : '';
+      syncRepeatUI();
+
+      const titleInput = document.getElementById('evtTitle');
+      titleInput.value = evt ? evt.title : '';
       document.getElementById('evtNote').value = evt ? evt.note : '';
 
       const st = (evt && evt.style) || { color: '#1f2937', noteColor: '#4b5563', bg: '#ffffff', bold: false };
@@ -1027,6 +1070,13 @@
 
       document.getElementById('btnDeleteEvent').style.display = evt ? 'inline-block' : 'none';
       dlg.showModal();
+
+      if (!evt) {
+        setTimeout(() => {
+          titleInput.focus();
+          titleInput.scrollIntoView({ block: 'center' });
+        }, 40);
+      }
     }
 
     document.getElementById('evtFiles').addEventListener('change', async (e) => {
@@ -1085,6 +1135,8 @@
       const tags = Array.from(document.querySelectorAll('.evt-tag-cb:checked')).map(cb => cb.value);
       const repeatRule = id ? 'none' : document.getElementById('evtRepeat').value;
       const repeatCount = repeatRule === 'none' ? 1 : Math.min(60, Math.max(1, Number(document.getElementById('evtRepeatCount').value) || 1));
+      const customInterval = Math.min(365, Math.max(1, Number(document.getElementById('evtRepeatInterval').value) || 1));
+      const customUnit = document.getElementById('evtRepeatUnit').value;
       const baseDate = document.getElementById('evtDate').value;
 
       const basePayload = {
@@ -1106,7 +1158,11 @@
 
       try {
         for (let step = 0; step < repeatCount; step++) {
-          const targetDate = step === 0 ? baseDate : shiftRepeatDate(baseDate, repeatRule, step);
+          let targetDate = baseDate;
+          if (step > 0) {
+            if (repeatRule === 'custom') targetDate = shiftRepeatDate(baseDate, customUnit, step, customInterval);
+            else targetDate = shiftRepeatDate(baseDate, repeatRule, step, 1);
+          }
           const payload = {
             ...basePayload,
             id: step === 0 && id ? id : undefined,

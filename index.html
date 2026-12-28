@@ -6,7 +6,7 @@
   <title>自建智慧行事曆</title>
   <style>
     :root {
-      --font-scale: 1;
+      --font-scale: 1.3;
       --bg: #f4f6f9;
       --surface: #ffffff;
       --text: #1f2937;
@@ -183,7 +183,7 @@
     }
 
     dialog {
-      border: none; border-radius: 12px; padding: 0; width: min(560px, 95vw);
+      border: none; border-radius: 12px; padding: 0; width: min(580px, 95vw);
       box-shadow: 0 20px 50px rgba(0,0,0,.22); background: var(--surface); color: var(--text);
     }
     dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
@@ -193,6 +193,8 @@
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .style-preview { padding: 8px 10px; border-radius: 8px; border: 1px dashed var(--border); }
+    .color-toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; font-size: 0.82em; }
+    .color-chip-btn { padding: 2px 6px; font-size: 0.85em; border-radius: 6px; }
     .preview-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .preview-item { position: relative; width: 70px; font-size: 0.7em; text-align: center; }
     .preview-item img { width: 70px; height: 70px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
@@ -255,7 +257,7 @@
           </select>
         </label>
         <label style="font-size:0.84em; display:inline-flex; align-items:center; gap:3px;">
-          <input type="checkbox" id="pendingFirst" checked /> 未完優先
+          <input type="checkbox" id="pendingFirst" /> 未完優先
         </label>
       </div>
     </section>
@@ -291,7 +293,7 @@
         <div class="row-2">
           <label>類型
             <select id="evtType">
-              <option value="task">待辦事項 (工作)</option>
+              <option value="task">待辦事項</option>
               <option value="event">活動</option>
             </select>
           </label>
@@ -307,12 +309,45 @@
             <input type="checkbox" id="evtCompleted" /> 已完成
           </label>
         </div>
+
+        <div id="repeatBox" class="row-2">
+          <label>重複
+            <select id="evtRepeat">
+              <option value="none">不重複</option>
+              <option value="daily">每天</option>
+              <option value="weekly">每週</option>
+              <option value="monthly">每月</option>
+              <option value="yearly">每年</option>
+            </select>
+          </label>
+          <label>重複次數
+            <input type="number" id="evtRepeatCount" min="1" max="60" value="5" />
+          </label>
+        </div>
+
         <label>標題
-          <input type="text" id="evtTitle" required placeholder="例如：確認年度報表 / 管委會開會" />
+          <input type="text" id="evtTitle" required placeholder="例如：確認年度報表 / [紅]急件[/紅] 管委會開會" />
         </label>
+        <div class="color-toolbar" data-target="evtTitle">
+          <span>標題分段色：</span>
+          <button type="button" class="color-chip-btn" data-color="紅" style="color:#b91c1c;">紅</button>
+          <button type="button" class="color-chip-btn" data-color="橘" style="color:#c2410c;">橘</button>
+          <button type="button" class="color-chip-btn" data-color="綠" style="color:#15803d;">綠</button>
+          <button type="button" class="color-chip-btn" data-color="藍" style="color:#1d4ed8;">藍</button>
+          <button type="button" class="color-chip-btn" data-color="紫" style="color:#6d28d9;">紫</button>
+        </div>
+
         <label>備註
-          <textarea id="evtNote" rows="2" placeholder="補充說明或連結..."></textarea>
+          <textarea id="evtNote" rows="2" placeholder="補充說明或連結（可用 [紅]重點[/紅] 標記同行顏色）..."></textarea>
         </label>
+        <div class="color-toolbar" data-target="evtNote">
+          <span>備註分段色：</span>
+          <button type="button" class="color-chip-btn" data-color="紅" style="color:#b91c1c;">紅</button>
+          <button type="button" class="color-chip-btn" data-color="橘" style="color:#c2410c;">橘</button>
+          <button type="button" class="color-chip-btn" data-color="綠" style="color:#15803d;">綠</button>
+          <button type="button" class="color-chip-btn" data-color="藍" style="color:#1d4ed8;">藍</button>
+          <button type="button" class="color-chip-btn" data-color="紫" style="color:#6d28d9;">紫</button>
+        </div>
 
         <div>
           <div style="font-weight:600; margin-bottom:6px;">字體顏色 / 備註顏色 / 粗細 / 背景色</div>
@@ -386,9 +421,9 @@
       cursorDate: formatDate(new Date()),
       singleDayMode: true,
       sortMode: 'date_desc_tag',
-      pendingFirst: true,
+      pendingFirst: false,
       activeTag: '',
-      fontScale: 1,
+      fontScale: 1.3,
       events: [],
       tags: [],
       draftAttachments: [],
@@ -397,6 +432,14 @@
     };
 
     let searchStatusFilter = 'all';
+
+    const COLOR_MAP = {
+      '紅': '#b91c1c',
+      '橘': '#c2410c',
+      '綠': '#15803d',
+      '藍': '#1d4ed8',
+      '紫': '#6d28d9'
+    };
 
     const DEMO_TAGS = [
       { name: '重要', color: '#991b1b', bg_color: '#fee2e2' },
@@ -414,6 +457,22 @@
       const [y, m, d] = dateStr.split('-').map(Number);
       return formatDate(new Date(y, m - 1, d + diff));
     }
+    function shiftRepeatDate(dateStr, rule, step) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      if (rule === 'daily') return addDays(dateStr, step);
+      if (rule === 'weekly') return addDays(dateStr, step * 7);
+      if (rule === 'monthly') {
+        const target = new Date(y, m - 1 + step, 1);
+        const maxDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+        return formatDate(new Date(target.getFullYear(), target.getMonth(), Math.min(d, maxDay)));
+      }
+      if (rule === 'yearly') {
+        const targetY = y + step;
+        const maxDay = new Date(targetY, m, 0).getDate();
+        return formatDate(new Date(targetY, m - 1, Math.min(d, maxDay)));
+      }
+      return dateStr;
+    }
     function formatTimeLabel(t) {
       if (!t || t === 'allDay') return '全天';
       const match = String(t).match(/(\d{2}:\d{2})/);
@@ -427,6 +486,32 @@
       s = s.replace(/[ \t]+\n/g, '\n');
       s = s.replace(/\n{3,}/g, '\n\n');
       return s.trim();
+    }
+    function stripColorTags(raw) {
+      return String(raw || '')
+        .replace(/\[(紅|橘|綠|藍|紫)\]([\s\S]*?)\[\/\1\]/g, '$2')
+        .replace(/\[#([0-9a-fA-F]{3,8})\]([\s\S]*?)\[\/#\]/g, '$2');
+    }
+    function renderRichTextHtml(raw) {
+      const text = String(raw || '');
+      const tokenRe = /(\[(?:紅|橘|綠|藍|紫)\][\s\S]*?\[\/(?:紅|橘|綠|藍|紫)\]|\[#[0-9a-fA-F]{3,8}\][\s\S]*?\[\/#\])/g;
+      let out = '';
+      let last = 0;
+      let m;
+      while ((m = tokenRe.exec(text)) !== null) {
+        if (m.index > last) out += escapeHtml(text.slice(last, m.index));
+        const tok = m[0];
+        const named = tok.match(/^\[(紅|橘|綠|藍|紫)\]([\s\S]*?)\[\/\1\]$/);
+        if (named) {
+          out += `<span style="color:${COLOR_MAP[named[1]]};font-weight:700;">${escapeHtml(named[2])}</span>`;
+        } else {
+          const hex = tok.match(/^\[(#(?:[0-9a-fA-F]{3,8}))\]([\s\S]*?)\[\/#\]$/);
+          out += hex ? `<span style="color:${escapeAttr(hex[1])};font-weight:700;">${escapeHtml(hex[2])}</span>` : escapeHtml(tok);
+        }
+        last = tokenRe.lastIndex;
+      }
+      if (last < text.length) out += escapeHtml(text.slice(last));
+      return out;
     }
     function extractLinks(event) {
       const urls = new Set();
@@ -551,6 +636,8 @@
     }
 
     function render() {
+      document.documentElement.style.setProperty('--font-scale', state.fontScale);
+      document.getElementById('pendingFirst').checked = state.pendingFirst;
       renderFilterBar();
       const [y, m] = state.cursorDate.split('-').map(Number);
       document.getElementById('periodLabel').textContent = (state.view === 'agenda' && state.singleDayMode)
@@ -637,7 +724,7 @@
                     ${tagsHtml}
                     <span class="event-title ${isDone ? 'completed' : ''}"
                           style="color:${st.color || '#1f2937'};background:${isDone ? '#e5e7eb' : (st.bg || 'transparent')};font-weight:${st.bold ? 700 : 400};">
-                      ${escapeHtml(e.title)}
+                      ${renderRichTextHtml(e.title)}
                     </span>
                     ${badgeHtml}
                     <span class="time-inline">${formatTimeLabel(e.time)}</span>
@@ -648,7 +735,7 @@
                   ${hasDetail ? `
                     <div id="detail-${e.id}" class="event-detail-panel ${isOpen ? 'open' : ''}">
                       ${cleanNote
-                        ? `<div class="event-note ${isDone ? 'completed' : ''}" style="color:${noteColor};background:${isDone ? '#f1f5f9' : (st.bg || 'transparent')};font-weight:${st.bold ? 600 : 400};">${escapeHtml(cleanNote)}</div>`
+                        ? `<div class="event-note ${isDone ? 'completed' : ''}" style="color:${noteColor};background:${isDone ? '#f1f5f9' : (st.bg || 'transparent')};font-weight:${st.bold ? 600 : 400};">${renderRichTextHtml(cleanNote)}</div>`
                         : ''}
                       ${linksHtml ? `<div class="detail-links">${linksHtml}</div>` : ''}
                       ${thumbs ? `<div class="attach-thumbs">${thumbs}</div>` : ''}
@@ -697,7 +784,7 @@
           const tagPrefix = (e.tags || []).map(t => `#${t}`).join(' ');
           return `<div class="cal-item ${e.is_completed ? 'completed' : ''}"
                        style="color:${st.color || '#1f2937'};background:${e.is_completed ? '#e5e7eb' : (st.bg || '#f3f4f6')};font-weight:${st.bold ? 700 : 400};">
-                    ${icon} ${tagPrefix ? `[${tagPrefix}] ` : ''}${escapeHtml(e.title)}
+                    ${icon} ${tagPrefix ? `[${tagPrefix}] ` : ''}${escapeHtml(stripColorTags(e.title))}
                   </div>`;
         }).join('');
         const more = dayEvents.length > 4 ? `<div style="font-size:0.72em;color:var(--muted);">+${dayEvents.length - 4} 項</div>` : '';
@@ -721,7 +808,6 @@
       return escapeHtml(s).replace(/`/g, '&#96;');
     }
 
-    /* 搜尋功能（含已完成項目與狀態篩選） */
     function runSearch(query) {
       const q = String(query || '').trim().toLowerCase();
       const box = document.getElementById('searchResults');
@@ -741,8 +827,8 @@
 
       const matches = baseList.filter(e => {
         const hay = [
-          e.title,
-          e.note,
+          stripColorTags(e.title),
+          stripColorTags(e.note),
           e.date,
           e.is_completed ? '已完成 done' : '未完成 pending',
           ...(e.tags || []),
@@ -764,14 +850,14 @@
                 <span class="time-inline">${escapeHtml(e.date)} ${formatTimeLabel(e.time)}</span>
                 ${doneBadge}
                 ${renderTagsHtml(e.tags)}
-                <strong class="${e.is_completed ? 'completed' : ''}" style="margin-left:4px;">${escapeHtml(e.title)}</strong>
+                <strong class="${e.is_completed ? 'completed' : ''}" style="margin-left:4px;">${renderRichTextHtml(e.title)}</strong>
               </div>
               <div class="search-actions">
                 <button type="button" onclick="jumpToEvent('${e.id}')">前往</button>
                 <button type="button" class="primary" onclick="openFromSearch('${e.id}')">開啟</button>
               </div>
             </div>
-            ${snippet ? `<div class="search-snippet">${escapeHtml(snippet)}</div>` : ''}
+            ${snippet ? `<div class="search-snippet">${escapeHtml(stripColorTags(snippet))}</div>` : ''}
           </div>
         `;
       }).join('') || '<div style="color:var(--muted);">無符合結果</div>';
@@ -844,12 +930,27 @@
       box.style.background = bg;
       tEl.style.color = fg;
       tEl.style.fontWeight = bold ? '700' : '400';
-      tEl.textContent = document.getElementById('evtTitle').value || '樣式預覽文字';
+      tEl.innerHTML = renderRichTextHtml(document.getElementById('evtTitle').value || '樣式預覽文字');
 
       nEl.style.color = nc;
       nEl.style.fontWeight = bold ? '600' : '400';
-      nEl.textContent = cleanNoteText(document.getElementById('evtNote').value) || '備註顏色預覽';
+      nEl.innerHTML = renderRichTextHtml(cleanNoteText(document.getElementById('evtNote').value) || '備註顏色預覽');
     }
+
+    document.querySelectorAll('.color-toolbar .color-chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.closest('.color-toolbar').dataset.target;
+        const input = document.getElementById(targetId);
+        const colorName = btn.dataset.color;
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? input.value.length;
+        const selected = input.value.slice(start, end) || '文字';
+        const wrapped = `[${colorName}]${selected}[/${colorName}]`;
+        input.value = input.value.slice(0, start) + wrapped + input.value.slice(end);
+        input.focus();
+        updateStylePreview();
+      });
+    });
 
     function renderAttachmentPreview() {
       const box = document.getElementById('attachmentPreview');
@@ -884,6 +985,9 @@
       document.getElementById('evtDate').value = evt ? evt.date : (defaultDate || state.cursorDate);
       document.getElementById('evtTime').value = (evt && evt.time && evt.time !== 'allDay' && /^\d{2}:\d{2}$/.test(evt.time)) ? evt.time : '';
       document.getElementById('evtCompleted').checked = evt ? Boolean(evt.is_completed) : false;
+      document.getElementById('evtRepeat').value = 'none';
+      document.getElementById('evtRepeatCount').value = 5;
+      document.getElementById('repeatBox').style.display = evt ? 'none' : 'grid';
       document.getElementById('evtTitle').value = evt ? evt.title : '';
       document.getElementById('evtNote').value = evt ? evt.note : '';
 
@@ -957,13 +1061,15 @@
         uploaded.push(info);
       }
 
-      const existing = state.events.find(x => x.id === document.getElementById('evtId').value);
-      const tags = Array.from(document.querySelectorAll('.evt-tag-cb:checked')).map(cb => cb.value);
       const id = document.getElementById('evtId').value;
-      const payload = {
-        id: id || undefined,
+      const existing = state.events.find(x => x.id === id);
+      const tags = Array.from(document.querySelectorAll('.evt-tag-cb:checked')).map(cb => cb.value);
+      const repeatRule = id ? 'none' : document.getElementById('evtRepeat').value;
+      const repeatCount = repeatRule === 'none' ? 1 : Math.min(60, Math.max(1, Number(document.getElementById('evtRepeatCount').value) || 1));
+      const baseDate = document.getElementById('evtDate').value;
+
+      const basePayload = {
         type: document.getElementById('evtType').value,
-        date: document.getElementById('evtDate').value,
         time: document.getElementById('evtTime').value || 'allDay',
         is_completed: document.getElementById('evtCompleted').checked,
         title: document.getElementById('evtTitle').value.trim(),
@@ -980,14 +1086,22 @@
       };
 
       try {
-        const saved = await apiPost({ action: 'upsertEvent', event: payload });
-        const finalEvt = saved && saved.id ? saved : { ...payload, id: id || 'local_' + Date.now() };
-        const idx = state.events.findIndex(x => x.id === finalEvt.id);
-        if (idx >= 0) state.events[idx] = finalEvt;
-        else state.events.push(finalEvt);
+        for (let step = 0; step < repeatCount; step++) {
+          const targetDate = step === 0 ? baseDate : shiftRepeatDate(baseDate, repeatRule, step);
+          const payload = {
+            ...basePayload,
+            id: step === 0 && id ? id : undefined,
+            date: targetDate
+          };
+          const saved = await apiPost({ action: 'upsertEvent', event: payload });
+          const finalEvt = saved && saved.id ? saved : { ...payload, id: payload.id || `local_${Date.now()}_${step}` };
+          const idx = state.events.findIndex(x => x.id === finalEvt.id);
+          if (idx >= 0) state.events[idx] = finalEvt;
+          else state.events.push(finalEvt);
+        }
         document.getElementById('eventDialog').close();
         render();
-        showToast('已儲存');
+        showToast(repeatCount > 1 ? `已建立 ${repeatCount} 筆重複項目` : '已儲存');
       } catch (err) {
         showToast('儲存失敗：' + err.message);
       }
@@ -1110,7 +1224,7 @@
       document.documentElement.style.setProperty('--font-scale', state.fontScale);
     };
     document.getElementById('btnFontPlus').onclick = () => {
-      state.fontScale = Math.min(1.45, +(state.fontScale + 0.1).toFixed(2));
+      state.fontScale = Math.min(1.6, +(state.fontScale + 0.1).toFixed(2));
       document.documentElement.style.setProperty('--font-scale', state.fontScale);
     };
     document.getElementById('btnNew').onclick = () => openEventModal(null, state.cursorDate);

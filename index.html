@@ -60,10 +60,11 @@
 
     .container { max-width: 1120px; margin: 16px auto; padding: 0 14px 48px; }
     .filter-bar {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
       margin-bottom: 14px; background: var(--surface); padding: 10px 12px;
       border-radius: var(--radius); border: 1px solid var(--border);
     }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .tag-pill {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 2px 8px; border-radius: 999px; font-size: 0.8em; font-weight: 600;
@@ -78,7 +79,6 @@
     .source-gtasks { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
     .tag-filter-btn { padding: 4px 10px; border-radius: 999px; font-size: 0.85em; }
 
-    /* 時間表視圖 */
     .day-group {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius); margin-bottom: 14px; overflow: hidden;
@@ -104,7 +104,6 @@
     .attach-thumbs img { width: 58px; height: 58px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
     .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
-    /* 月曆視圖 */
     .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
     .cal-dow { text-align: center; font-weight: 700; color: var(--muted); padding: 6px 0; font-size: 0.85em; }
     .cal-cell {
@@ -119,7 +118,6 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
-    /* 彈窗 */
     dialog {
       border: none; border-radius: 14px; padding: 0; width: min(560px, 94vw);
       box-shadow: 0 20px 50px rgba(0,0,0,.22); background: var(--surface); color: var(--text);
@@ -146,7 +144,8 @@
     <div class="brand">📅 智慧行事曆</div>
     <div class="toolbar">
       <button id="btnPrev">◀</button>
-      <button id="btnToday">今天</button>
+      <button id="btnToday">今天未完成</button>
+      <button id="btnShowAll" class="active">全部日期</button>
       <button id="btnNext">▶</button>
       <strong id="periodLabel" style="min-width: 110px; text-align:center;"></strong>
       <button id="viewAgenda" class="active">時間表</button>
@@ -161,13 +160,27 @@
   </header>
 
   <main class="container">
-    <section class="filter-bar" id="tagFilterBar">
-      <span style="color:var(--muted); font-size:0.88em;">標籤篩選：</span>
+    <section class="filter-bar">
+      <div class="filter-group" id="tagFilterBar">
+        <span style="color:var(--muted); font-size:0.88em;">標籤篩選：</span>
+      </div>
+      <div class="filter-group">
+        <label style="font-size:0.85em; color:var(--muted);">排序：
+          <select id="sortMode">
+            <option value="date_desc_tag">日期(新→舊)＋標籤</option>
+            <option value="date_asc_tag">日期(舊→新)＋標籤</option>
+            <option value="tag_asc_date">標籤(A→Z)＋日期</option>
+            <option value="tag_desc_date">標籤(Z→A)＋日期</option>
+          </select>
+        </label>
+        <label style="font-size:0.85em; display:inline-flex; align-items:center; gap:4px;">
+          <input type="checkbox" id="pendingFirst" checked /> 未完成優先
+        </label>
+      </div>
     </section>
     <section id="viewContainer"></section>
   </main>
 
-  <!-- 事件編輯彈窗 -->
   <dialog id="eventDialog">
     <form id="eventForm" method="dialog">
       <div class="modal-header">
@@ -202,7 +215,6 @@
           <textarea id="evtNote" rows="2" placeholder="補充說明..."></textarea>
         </label>
 
-        <!-- 樣式設定 -->
         <div>
           <div style="font-weight:600; margin-bottom:6px;">字體顏色 / 備註顏色 / 粗細 / 背景色</div>
           <div class="row-3">
@@ -225,13 +237,11 @@
           </div>
         </div>
 
-        <!-- 標籤多選 -->
         <div>
           <div style="font-weight:600; margin-bottom:6px;">選擇標籤</div>
           <div id="evtTagsBox" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
         </div>
 
-        <!-- 多檔上傳與預覽 -->
         <div>
           <div style="font-weight:600; margin-bottom:6px;">相片 / 檔案附件</div>
           <input type="file" id="evtFiles" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" />
@@ -248,7 +258,6 @@
     </form>
   </dialog>
 
-  <!-- 標籤管理彈窗 -->
   <dialog id="tagsDialog">
     <div class="modal-header">
       <span>標籤管理</span>
@@ -268,14 +277,17 @@
   <div id="toast" class="status-toast"></div>
 
   <script>
-   const CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbyY9TtBueTdE2PBDIeb2ht-nvNBY37JyK0XbAcfyfGks6sHmouQ5JJLZqDQm1JEFnVk3A/exec',
-  TOKEN: ''
-};
+    const CONFIG = {
+      API_URL: 'https://script.google.com/macros/s/AKfycbyY9TtBueTdE2PBDIeb2ht-nvNBY37JyK0XbAcfyfGks6sHmouQ5JJLZqDQm1JEFnVk3A/exec',
+      TOKEN: ''
+    };
 
     const state = {
       view: 'agenda',
       cursorDate: formatDate(new Date()),
+      todayPendingOnly: false, // 點「今天未完成」時設為 true
+      sortMode: 'date_desc_tag',
+      pendingFirst: true,
       activeTag: '',
       fontScale: 1,
       events: [],
@@ -290,31 +302,6 @@
       { name: '個人', color: '#065f46', bg_color: '#d1fae5' }
     ];
 
-    function initDemoEvents() {
-      const today = formatDate(new Date());
-      const tomorrow = addDays(today, 1);
-      return [
-        {
-          id: 'demo_1', type: 'task', source: 'gtasks', title: '核對本週待辦與交接事項', note: '未完成可一鍵順延',
-          date: today, time: '09:30', is_completed: false,
-          style: { color: '#92400e', noteColor: '#b45309', bg: '#fef3c7', bold: true },
-          tags: ['工作', '重要'], attachments: []
-        },
-        {
-          id: 'demo_2', type: 'event', source: 'gcal', title: '社區例行巡檢拍照紀錄', note: '記得留存照片備查',
-          date: today, time: '14:00', is_completed: false,
-          style: { color: '#1e40af', noteColor: '#1d4ed8', bg: '#dbeafe', bold: false },
-          tags: ['工作'], attachments: []
-        },
-        {
-          id: 'demo_3', type: 'task', source: 'local', title: '整理明日會議簡報', note: '',
-          date: tomorrow, time: '10:00', is_completed: false,
-          style: { color: '#1f2937', noteColor: '#4b5563', bg: '#ffffff', bold: false },
-          tags: ['個人'], attachments: []
-        }
-      ];
-    }
-
     function formatDate(d) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -325,6 +312,11 @@
       const [y, m, d] = dateStr.split('-').map(Number);
       return formatDate(new Date(y, m - 1, d + diff));
     }
+    function formatTimeLabel(t) {
+      if (!t || t === 'allDay') return '全天';
+      const match = String(t).match(/(\d{2}:\d{2})/);
+      return match ? match[1] : '全天';
+    }
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -334,7 +326,6 @@
     }
 
     async function apiGet(params = {}) {
-      if (!CONFIG.API_URL) return { tags: DEMO_TAGS, events: initDemoEvents() };
       const q = new URLSearchParams({ action: 'bootstrap', token: CONFIG.TOKEN, ...params });
       const res = await fetch(`${CONFIG.API_URL}?${q.toString()}`);
       const json = await res.json();
@@ -343,7 +334,6 @@
     }
 
     async function apiPost(payload) {
-      if (!CONFIG.API_URL) return { offline: true };
       const res = await fetch(CONFIG.API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -357,13 +347,12 @@
     async function loadData() {
       try {
         const data = await apiGet();
-        state.tags = data.tags || DEMO_TAGS;
+        state.tags = (data.tags && data.tags.length) ? data.tags : DEMO_TAGS;
         state.events = data.events || [];
         render();
       } catch (err) {
-        showToast('讀取失敗，改用示範資料：' + err.message);
+        showToast('讀取失敗：' + err.message);
         state.tags = DEMO_TAGS;
-        state.events = initDemoEvents();
         render();
       }
     }
@@ -399,16 +388,58 @@
       });
     }
 
+    function primaryTag(e) {
+      return (e.tags && e.tags.length) ? String(e.tags[0]) : 'zzz_未分類';
+    }
+
+    function compareEvents(a, b) {
+      if (state.pendingFirst) {
+        const ac = a.is_completed ? 1 : 0;
+        const bc = b.is_completed ? 1 : 0;
+        if (ac !== bc) return ac - bc;
+      }
+      const tagA = primaryTag(a);
+      const tagB = primaryTag(b);
+      const tagCmp = tagA.localeCompare(tagB, 'zh-Hant');
+      const dateCmp = String(a.date).localeCompare(String(b.date));
+
+      if (state.sortMode === 'tag_asc_date') {
+        return tagCmp || dateCmp || formatTimeLabel(a.time).localeCompare(formatTimeLabel(b.time));
+      }
+      if (state.sortMode === 'tag_desc_date') {
+        return (-tagCmp) || dateCmp || formatTimeLabel(a.time).localeCompare(formatTimeLabel(b.time));
+      }
+      if (state.sortMode === 'date_asc_tag') {
+        return dateCmp || tagCmp || formatTimeLabel(a.time).localeCompare(formatTimeLabel(b.time));
+      }
+      // date_desc_tag
+      return (-dateCmp) || tagCmp || formatTimeLabel(a.time).localeCompare(formatTimeLabel(b.time));
+    }
+
     function filteredEvents() {
-      return state.events.filter(e => !state.activeTag || (e.tags || []).includes(state.activeTag));
+      const todayStr = formatDate(new Date());
+      return state.events
+        .filter(e => {
+          if (state.activeTag && !(e.tags || []).includes(state.activeTag)) return false;
+          if (state.todayPendingOnly) {
+            return e.date === todayStr && !e.is_completed;
+          }
+          return true;
+        })
+        .slice()
+        .sort(compareEvents);
     }
 
     function render() {
       renderFilterBar();
       const [y, m] = state.cursorDate.split('-').map(Number);
-      document.getElementById('periodLabel').textContent = `${y} 年 ${m} 月`;
+      document.getElementById('periodLabel').textContent = state.todayPendingOnly
+        ? `今天未完成 (${formatDate(new Date())})`
+        : `${y} 年 ${m} 月`;
       document.getElementById('viewAgenda').classList.toggle('active', state.view === 'agenda');
       document.getElementById('viewMonth').classList.toggle('active', state.view === 'month');
+      document.getElementById('btnToday').classList.toggle('active', state.todayPendingOnly);
+      document.getElementById('btnShowAll').classList.toggle('active', !state.todayPendingOnly);
 
       if (state.view === 'agenda') renderAgenda();
       else renderMonth();
@@ -430,9 +461,12 @@
         groups[e.date].push(e);
       });
 
-      const dates = Object.keys(groups).sort();
+      const dates = Object.keys(groups).sort((a, b) =>
+        state.sortMode === 'date_asc_tag' ? a.localeCompare(b) : b.localeCompare(a)
+      );
+
       if (!dates.length) {
-        container.innerHTML = '<div class="day-group"><div class="day-header">目前沒有符合條件的項目</div></div>';
+        container.innerHTML = `<div class="day-group"><div class="day-header">${state.todayPendingOnly ? '今天沒有未完成的活動或工作 🎉' : '目前沒有符合條件的項目'}</div></div>`;
         return;
       }
 
@@ -467,7 +501,7 @@
                     ${badgeHtml}
                   </div>
                   <div class="event-meta">
-                    <span>${e.time || '全天'}</span>
+                    <span>${formatTimeLabel(e.time)}</span>
                   </div>
                   ${e.note
                     ? `<div class="event-note ${e.is_completed ? 'completed' : ''}" style="color:${noteColor};background:${st.bg || 'transparent'};font-weight:${st.bold ? 600 : 400};">${escapeHtml(e.note)}</div>`
@@ -485,7 +519,7 @@
         return `
           <div class="day-group">
             <div class="day-header">
-              <span>${date}</span>
+              <span>${date}（${items.length} 項）</span>
               <button style="padding:3px 9px;font-size:0.85em;" onclick="openEventModal(null, '${date}')">＋ 新增</button>
             </div>
             ${cards}
@@ -513,11 +547,10 @@
         const chips = dayEvents.slice(0, 4).map(e => {
           const st = e.style || {};
           const icon = e.type === 'task' ? (e.is_completed ? '☑' : '☐') : '📅';
-          const srcTag = e.source === 'gcal' ? '[GCal] ' : (e.source === 'gtasks' ? '[Tasks] ' : '');
           const tagPrefix = (e.tags || []).map(t => `#${t}`).join(' ');
           return `<div class="cal-item ${e.is_completed ? 'completed' : ''}"
                        style="color:${st.color || '#1f2937'};background:${st.bg || '#f3f4f6'};font-weight:${st.bold ? 700 : 400};">
-                    ${icon} ${srcTag}${tagPrefix ? `[${tagPrefix}] ` : ''}${escapeHtml(e.title)}
+                    ${icon} ${tagPrefix ? `[${tagPrefix}] ` : ''}${escapeHtml(e.title)}
                   </div>`;
         }).join('');
         const more = dayEvents.length > 4 ? `<div style="font-size:0.72em;color:var(--muted);">+${dayEvents.length - 4} 項</div>` : '';
@@ -602,7 +635,7 @@
       document.getElementById('evtId').value = evt ? evt.id : '';
       document.getElementById('evtType').value = evt ? evt.type : 'task';
       document.getElementById('evtDate').value = evt ? evt.date : (defaultDate || state.cursorDate);
-      document.getElementById('evtTime').value = evt && evt.time !== 'allDay' ? evt.time : '';
+      document.getElementById('evtTime').value = (evt && evt.time && evt.time !== 'allDay' && /^\d{2}:\d{2}$/.test(evt.time)) ? evt.time : '';
       document.getElementById('evtCompleted').checked = evt ? Boolean(evt.is_completed) : false;
       document.getElementById('evtTitle').value = evt ? evt.title : '';
       document.getElementById('evtNote').value = evt ? evt.note : '';
@@ -672,13 +705,9 @@
       const uploaded = [...state.draftAttachments];
 
       for (const pf of state.pendingFiles) {
-        if (CONFIG.API_URL) {
-          showToast(`上傳中：${pf.name}`);
-          const info = await apiPost({ action: 'uploadFile', file: pf });
-          uploaded.push(info);
-        } else {
-          uploaded.push({ name: pf.name, previewDataUrl: pf.previewDataUrl, url: '#' });
-        }
+        showToast(`上傳中：${pf.name}`);
+        const info = await apiPost({ action: 'uploadFile', file: pf });
+        uploaded.push(info);
       }
 
       const existing = state.events.find(x => x.id === document.getElementById('evtId').value);
@@ -733,14 +762,10 @@
 
     document.getElementById('btnSyncGoogle').addEventListener('click', async () => {
       const btn = document.getElementById('btnSyncGoogle');
-      if (!CONFIG.API_URL) {
-        showToast('目前為示範模式，填入 CONFIG.API_URL 後即可同步 Google');
-        return;
-      }
       btn.disabled = true;
       showToast('正在同步 Google 日曆與 Tasks...');
       try {
-        const res = await apiPost({ action: 'syncExternal', daysBack: 30, daysForward: 90 });
+        const res = await apiPost({ action: 'syncExternal', daysBack: 7, daysForward: 30 });
         await loadData();
         showToast(`同步完成：GCal ${res.gcalProcessed || 0} 筆、Tasks ${res.gtasksProcessed || 0} 筆`);
       } catch (err) {
@@ -755,19 +780,8 @@
       const tomorrow = addDays(today, 1);
       try {
         const res = await apiPost({ action: 'rolloverTasks', fromDate: today });
-        let movedCount = res && typeof res.movedCount === 'number' ? res.movedCount : 0;
-        if (!CONFIG.API_URL) {
-          state.events.forEach(e => {
-            if (e.type === 'task' && e.date === today && !e.is_completed) {
-              e.date = tomorrow;
-              movedCount++;
-            }
-          });
-        } else {
-          await loadData();
-        }
-        render();
-        showToast(`已將 ${movedCount} 項未完成待辦順延至 ${tomorrow}`);
+        await loadData();
+        showToast(`已將 ${res.movedCount || 0} 項未完成待辦順延至 ${tomorrow}`);
       } catch (err) {
         showToast('順延失敗：' + err.message);
       }
@@ -811,15 +825,28 @@
       }
     };
 
+    document.getElementById('sortMode').onchange = (e) => { state.sortMode = e.target.value; render(); };
+    document.getElementById('pendingFirst').onchange = (e) => { state.pendingFirst = e.target.checked; render(); };
+    document.getElementById('btnToday').onclick = () => {
+      state.cursorDate = formatDate(new Date());
+      state.todayPendingOnly = true;
+      state.view = 'agenda';
+      render();
+    };
+    document.getElementById('btnShowAll').onclick = () => {
+      state.todayPendingOnly = false;
+      render();
+    };
     document.getElementById('viewAgenda').onclick = () => { state.view = 'agenda'; render(); };
     document.getElementById('viewMonth').onclick = () => { state.view = 'month'; render(); };
-    document.getElementById('btnToday').onclick = () => { state.cursorDate = formatDate(new Date()); render(); };
     document.getElementById('btnPrev').onclick = () => {
+      state.todayPendingOnly = false;
       const [y, m] = state.cursorDate.split('-').map(Number);
       state.cursorDate = formatDate(new Date(y, m - 2, 1));
       render();
     };
     document.getElementById('btnNext').onclick = () => {
+      state.todayPendingOnly = false;
       const [y, m] = state.cursorDate.split('-').map(Number);
       state.cursorDate = formatDate(new Date(y, m, 1));
       render();

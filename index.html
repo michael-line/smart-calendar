@@ -64,6 +64,21 @@
     button.danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
     button.active { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
 
+    .day-add-btn {
+      background: var(--primary);
+      color: #fff;
+      border: 1px solid var(--primary);
+      border-radius: 7px;
+      padding: 4px 12px;
+      font-size: 1.08em;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    .day-add-btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
     .title-input {
       width: 100%;
       margin-top: 2px;
@@ -306,6 +321,7 @@
       header { padding: 5px 6px; gap: 4px; }
       .brand { font-size: 0.94em; }
       button, select, input, textarea { padding: 4px 6px; font-size: 0.92em; max-width: 100%; }
+      .day-add-btn { padding: 4px 13px; font-size: 1.15em; }
       .period-label { min-width: 76px; font-size: 0.86em; }
       .event-card { padding: 5px 6px; }
       .cal-cell { min-height: 74px; padding: 3px; }
@@ -337,7 +353,6 @@
         <button id="btnFontMinus" title="縮小字體">A-</button>
         <button id="btnFontPlus" title="放大字體">A+</button>
       </div>
-      <button id="btnNew" class="primary">＋</button>
     </div>
   </header>
 
@@ -1125,7 +1140,7 @@
           <div class="day-group" data-date="${date}">
             <div class="day-header">
               <span>${date}（${items.length} 項）</span>
-              <button style="padding:2px 8px;font-size:0.84em;" onclick="openEventModal(null, '${date}')">＋</button>
+              <button type="button" class="day-add-btn" title="新增項目" onclick="openEventModal(null, '${date}')">＋</button>
             </div>
             <div class="day-cards">${cards}</div>
           </div>
@@ -1682,7 +1697,6 @@
       state.fontScale = Math.min(1.6, +(state.fontScale + 0.1).toFixed(2));
       document.documentElement.style.setProperty('--font-scale', state.fontScale);
     };
-    document.getElementById('btnNew').onclick = () => openEventModal(null, state.cursorDate);
     document.getElementById('closeEventDialog').onclick = () => document.getElementById('eventDialog').close();
     document.getElementById('cancelEvent').onclick = () => document.getElementById('eventDialog').close();
     document.getElementById('closeTagsDialog').onclick = () => document.getElementById('tagsDialog').close();

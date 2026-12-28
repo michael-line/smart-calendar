@@ -66,19 +66,18 @@
 
     .title-input {
       width: 100%;
-      margin-top: 4px;
+      margin-top: 2px;
       background: #eff6ff;
       border: 2px solid #2563eb;
       font-weight: 600;
       resize: vertical;
-      min-height: 58px;
+      min-height: 54px;
       line-height: 1.4;
       white-space: pre-wrap;
       word-break: break-word;
     }
     .title-input:focus {
       outline: none;
-      background: #ffffff;
       border-color: #1d4ed8;
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
     }
@@ -225,10 +224,7 @@
       justify-content: flex-end;
       gap: 6px;
     }
-    .title-popover-actions button {
-      padding: 3px 9px;
-      font-size: 0.82em;
-    }
+    .title-popover-actions button { padding: 3px 9px; font-size: 0.82em; }
 
     .drag-ghost {
       position: fixed;
@@ -285,13 +281,16 @@
       box-shadow: 0 20px 50px rgba(0,0,0,.22); background: var(--surface); color: var(--text);
     }
     dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
-    .modal-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .modal-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .modal-body > label { display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; }
     .modal-header { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
     .modal-footer { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .style-preview { padding: 8px 10px; border-radius: 8px; border: 1px dashed var(--border); }
-    .color-toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; font-size: 0.82em; }
+    .row-compact { display: grid; grid-template-columns: 1fr 1.25fr; gap: 6px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .row-compact label, .row-2 label, .row-3 label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .full-textarea { width: 100%; max-width: 100%; resize: vertical; }
+    .color-toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 0.82em; }
     .color-chip-btn { padding: 2px 6px; font-size: 0.85em; border-radius: 6px; }
     .preview-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .preview-item { position: relative; width: 70px; font-size: 0.7em; text-align: center; }
@@ -306,10 +305,12 @@
       body { font-size: calc(13px * var(--font-scale)); }
       header { padding: 5px 6px; gap: 4px; }
       .brand { font-size: 0.94em; }
-      button, select, input { padding: 3px 6px; font-size: 0.9em; }
+      button, select, input, textarea { padding: 4px 6px; font-size: 0.92em; max-width: 100%; }
       .period-label { min-width: 76px; font-size: 0.86em; }
       .event-card { padding: 5px 6px; }
       .cal-cell { min-height: 74px; padding: 3px; }
+      .row-compact { grid-template-columns: 1fr 1.2fr; gap: 5px; }
+      .row-2 { grid-template-columns: 1fr 1fr; gap: 5px; }
     }
   </style>
 </head>
@@ -408,7 +409,7 @@
           <button type="button" class="color-chip-btn" data-color="紫" style="color:#6d28d9;">紫</button>
         </div>
 
-        <div class="row-2">
+        <div class="row-compact">
           <label>類型
             <select id="evtType">
               <option value="task">待辦事項</option>
@@ -419,29 +420,26 @@
             <input type="date" id="evtDate" required />
           </label>
         </div>
-        <div class="row-2">
+
+        <div class="row-compact">
           <label>時間
             <input type="time" id="evtTime" />
           </label>
-          <label style="display:flex; align-items:flex-end; gap:8px;">
-            <input type="checkbox" id="evtCompleted" /> 已完成
-          </label>
-        </div>
-
-        <div id="repeatBox" class="row-2">
-          <label>重複
-            <select id="evtRepeat">
-              <option value="none">不重複</option>
-              <option value="daily">每天</option>
-              <option value="weekly">每週</option>
-              <option value="monthly">每月</option>
-              <option value="yearly">每年</option>
-              <option value="custom">自訂</option>
-            </select>
-          </label>
-          <label>重複次數
-            <input type="number" id="evtRepeatCount" min="1" max="60" value="5" />
-          </label>
+          <div id="repeatBox" class="row-2">
+            <label>重複
+              <select id="evtRepeat">
+                <option value="none">不重複</option>
+                <option value="daily">每天</option>
+                <option value="weekly">每週</option>
+                <option value="monthly">每月</option>
+                <option value="yearly">每年</option>
+                <option value="custom">自訂</option>
+              </select>
+            </label>
+            <label>次數
+              <input type="number" id="evtRepeatCount" min="1" max="60" value="5" />
+            </label>
+          </div>
         </div>
 
         <div id="customRepeatBox" class="row-2" style="display:none;">
@@ -459,7 +457,7 @@
         </div>
 
         <label>備註
-          <textarea id="evtNote" rows="2" placeholder="補充說明或連結（可用 [紅]重點[/紅] 標記同行顏色）..."></textarea>
+          <textarea id="evtNote" class="full-textarea" rows="3" placeholder="補充說明或連結（可用 [紅]重點[/紅] 標記同行顏色）..."></textarea>
         </label>
         <div class="color-toolbar" data-target="evtNote">
           <span>備註分段色：</span>
@@ -471,14 +469,14 @@
         </div>
 
         <div>
-          <div style="font-weight:600; margin-bottom:6px;">字體顏色 / 備註顏色 / 粗細 / 背景色</div>
+          <div style="font-weight:600; margin-bottom:4px;">字體顏色 / 備註顏色 / 粗細 / 背景色</div>
           <div class="row-3">
             <label>標題色 <input type="color" id="evtColor" value="#1f2937" /></label>
             <label>備註色 <input type="color" id="evtNoteColor" value="#4b5563" /></label>
             <label>背景色 <input type="color" id="evtBg" value="#fef3c7" /></label>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center;">
-            <label style="display:flex; align-items:center; gap:6px;">
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; align-items:center;">
+            <label style="display:inline-flex; flex-direction:row; align-items:center; gap:6px;">
               <input type="checkbox" id="evtBold" /> 粗體
             </label>
             <button type="button" class="preset-bg" data-bg="#ffffff" data-fg="#1f2937" data-nc="#4b5563">白底</button>
@@ -486,19 +484,15 @@
             <button type="button" class="preset-bg" data-bg="#dbeafe" data-fg="#1e40af" data-nc="#1d4ed8">藍底</button>
             <button type="button" class="preset-bg" data-bg="#fee2e2" data-fg="#991b1b" data-nc="#b91c1c">紅底</button>
           </div>
-          <div id="stylePreview" class="style-preview" style="margin-top:8px;">
-            <div id="previewTitle">樣式預覽文字</div>
-            <div id="previewNote" style="font-size:0.86em; margin-top:4px;">備註顏色預覽</div>
-          </div>
         </div>
 
         <div>
-          <div style="font-weight:600; margin-bottom:6px;">選擇標籤（新增時預設跟隨標籤風格，可再修改）</div>
+          <div style="font-weight:600; margin-bottom:4px;">選擇標籤</div>
           <div id="evtTagsBox" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
         </div>
 
         <div>
-          <div style="font-weight:600; margin-bottom:6px;">相片 / 檔案附件</div>
+          <div style="font-weight:600; margin-bottom:4px;">相片 / 檔案附件</div>
           <input type="file" id="evtFiles" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" />
           <div id="attachmentPreview" class="preview-list"></div>
         </div>
@@ -561,6 +555,7 @@
     let editingTagOriginalName = '';
     let dragState = null;
     let popoverEventId = '';
+    let editingCompletedValue = false;
 
     const COLOR_MAP = {
       '紅': '#b91c1c',
@@ -670,7 +665,23 @@
       const el = document.getElementById('evtTitle');
       if (!el) return;
       el.style.height = 'auto';
-      el.style.height = Math.min(220, Math.max(58, el.scrollHeight + 4)) + 'px';
+      el.style.height = Math.min(220, Math.max(54, el.scrollHeight + 4)) + 'px';
+    }
+
+    function applyModalFieldStyles() {
+      const fg = document.getElementById('evtColor').value;
+      const nc = document.getElementById('evtNoteColor').value;
+      const bg = document.getElementById('evtBg').value;
+      const bold = document.getElementById('evtBold').checked;
+
+      const tEl = document.getElementById('evtTitle');
+      const nEl = document.getElementById('evtNote');
+      tEl.style.color = fg;
+      tEl.style.background = bg;
+      tEl.style.fontWeight = bold ? '700' : '600';
+      nEl.style.color = nc;
+      nEl.style.background = bg;
+      nEl.style.fontWeight = bold ? '600' : '400';
     }
 
     function showTitlePopover(evt, anchorRect) {
@@ -1287,26 +1298,6 @@
       }
     }
 
-    function updateStylePreview() {
-      const fg = document.getElementById('evtColor').value;
-      const nc = document.getElementById('evtNoteColor').value;
-      const bg = document.getElementById('evtBg').value;
-      const bold = document.getElementById('evtBold').checked;
-
-      const box = document.getElementById('stylePreview');
-      const tEl = document.getElementById('previewTitle');
-      const nEl = document.getElementById('previewNote');
-
-      box.style.background = bg;
-      tEl.style.color = fg;
-      tEl.style.fontWeight = bold ? '700' : '400';
-      tEl.innerHTML = renderRichTextHtml(document.getElementById('evtTitle').value || '樣式預覽文字');
-
-      nEl.style.color = nc;
-      nEl.style.fontWeight = bold ? '600' : '400';
-      nEl.innerHTML = renderRichTextHtml(cleanNoteText(document.getElementById('evtNote').value) || '備註顏色預覽');
-    }
-
     function syncRepeatUI() {
       const rule = document.getElementById('evtRepeat').value;
       document.getElementById('customRepeatBox').style.display = rule === 'custom' ? 'grid' : 'none';
@@ -1325,7 +1316,6 @@
         input.value = input.value.slice(0, start) + wrapped + input.value.slice(end);
         input.focus();
         if (targetId === 'evtTitle') autoGrowTitleTextarea();
-        updateStylePreview();
       });
     });
 
@@ -1361,7 +1351,7 @@
       document.getElementById('evtColor').value = ts.color || '#1f2937';
       document.getElementById('evtNoteColor').value = ts.color || '#4b5563';
       document.getElementById('evtBg').value = ts.bg_color || '#ffffff';
-      updateStylePreview();
+      applyModalFieldStyles();
     }
 
     function openEventModal(id = null, defaultDate = null) {
@@ -1369,13 +1359,13 @@
       const dlg = document.getElementById('eventDialog');
       const evt = id ? state.events.find(e => e.id === id) : null;
       modalStyleTouched = false;
+      editingCompletedValue = evt ? Boolean(evt.is_completed) : false;
 
       document.getElementById('eventDialogTitle').textContent = evt ? '編輯項目' : '新增項目';
       document.getElementById('evtId').value = evt ? evt.id : '';
       document.getElementById('evtType').value = evt ? evt.type : 'task';
       document.getElementById('evtDate').value = evt ? evt.date : (defaultDate || state.cursorDate);
       document.getElementById('evtTime').value = (evt && evt.time && evt.time !== 'allDay' && /^\d{2}:\d{2}$/.test(evt.time)) ? evt.time : '';
-      document.getElementById('evtCompleted').checked = evt ? Boolean(evt.is_completed) : false;
       document.getElementById('evtRepeat').value = 'none';
       document.getElementById('evtRepeatCount').value = 5;
       document.getElementById('evtRepeatInterval').value = 2;
@@ -1387,10 +1377,10 @@
       titleInput.value = evt ? evt.title : '';
       document.getElementById('evtNote').value = evt ? evt.note : '';
 
-      const st = (evt && evt.style) || { color: '#1f2937', noteColor: '#4b5563', bg: '#ffffff', bold: false };
+      const st = (evt && evt.style) || { color: '#1f2937', noteColor: '#4b5563', bg: '#eff6ff', bold: false };
       document.getElementById('evtColor').value = st.color || '#1f2937';
       document.getElementById('evtNoteColor').value = st.noteColor || st.color || '#4b5563';
-      document.getElementById('evtBg').value = st.bg || '#ffffff';
+      document.getElementById('evtBg').value = st.bg || '#eff6ff';
       document.getElementById('evtBold').checked = Boolean(st.bold);
 
       const selectedTags = new Set((evt && evt.tags) || []);
@@ -1409,7 +1399,7 @@
       state.pendingFiles = [];
       document.getElementById('evtFiles').value = '';
       renderAttachmentPreview();
-      updateStylePreview();
+      applyModalFieldStyles();
 
       document.getElementById('btnDeleteEvent').style.display = evt ? 'inline-block' : 'none';
       dlg.showModal();
@@ -1446,17 +1436,11 @@
       });
     }
 
-    document.getElementById('evtTitle').addEventListener('input', () => {
-      autoGrowTitleTextarea();
-      updateStylePreview();
-    });
-    ['evtNote', 'evtBold'].forEach(id => {
-      document.getElementById(id).addEventListener('input', updateStylePreview);
-      document.getElementById(id).addEventListener('change', updateStylePreview);
-    });
+    document.getElementById('evtTitle').addEventListener('input', autoGrowTitleTextarea);
+    document.getElementById('evtBold').addEventListener('change', applyModalFieldStyles);
     ['evtColor', 'evtNoteColor', 'evtBg'].forEach(id => {
-      document.getElementById(id).addEventListener('input', () => { modalStyleTouched = true; updateStylePreview(); });
-      document.getElementById(id).addEventListener('change', () => { modalStyleTouched = true; updateStylePreview(); });
+      document.getElementById(id).addEventListener('input', () => { modalStyleTouched = true; applyModalFieldStyles(); });
+      document.getElementById(id).addEventListener('change', () => { modalStyleTouched = true; applyModalFieldStyles(); });
     });
     document.querySelectorAll('.preset-bg').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1464,7 +1448,7 @@
         document.getElementById('evtBg').value = btn.dataset.bg;
         document.getElementById('evtColor').value = btn.dataset.fg;
         document.getElementById('evtNoteColor').value = btn.dataset.nc;
-        updateStylePreview();
+        applyModalFieldStyles();
       });
     });
 
@@ -1493,7 +1477,7 @@
       const basePayload = {
         type: document.getElementById('evtType').value,
         time: document.getElementById('evtTime').value || 'allDay',
-        is_completed: document.getElementById('evtCompleted').checked,
+        is_completed: existing ? Boolean(existing.is_completed) : editingCompletedValue,
         title: document.getElementById('evtTitle').value.trim(),
         note: document.getElementById('evtNote').value.trim(),
         order: existing && typeof existing.order === 'number' ? existing.order : dayMaxOrder + 1,

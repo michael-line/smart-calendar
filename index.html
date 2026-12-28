@@ -49,9 +49,11 @@
       color: var(--text);
     }
     button { cursor: pointer; font-weight: 600; transition: .15s; }
-    button:hover { background: #f3f4f6; }
+    button:hover:not(:disabled) { background: #f3f4f6; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    button.primary:hover { background: var(--primary-hover); }
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button.sync { background: #ecfdf5; color: #065f46; border-color: #6ee7b7; }
     button.warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
     button.danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
     button.active { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
@@ -67,6 +69,13 @@
       padding: 2px 8px; border-radius: 999px; font-size: 0.8em; font-weight: 600;
       border: 1px solid rgba(0,0,0,.08); vertical-align: middle;
     }
+    .source-badge {
+      display: inline-flex; align-items: center;
+      padding: 1px 6px; border-radius: 6px; font-size: 0.75em; font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .source-gcal { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+    .source-gtasks { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
     .tag-filter-btn { padding: 4px 10px; border-radius: 999px; font-size: 0.85em; }
 
     /* 時間表視圖 */
@@ -142,6 +151,7 @@
       <strong id="periodLabel" style="min-width: 110px; text-align:center;"></strong>
       <button id="viewAgenda" class="active">時間表</button>
       <button id="viewMonth">月曆</button>
+      <button id="btnSyncGoogle" class="sync">🔄 同步 Google</button>
       <button id="btnRollover" class="warn">↪ 未完成順延至明天</button>
       <button id="btnTagsModal">🏷️ 標籤</button>
       <button id="btnFontMinus">A-</button>
@@ -259,7 +269,7 @@
 
   <script>
     const CONFIG = {
-      API_URL: '', // 填入你的 GAS Web App 網址
+      API_URL: '', // 填入你的 GAS Web App /exec 網址
       TOKEN: ''    // 若後端有設定 API_TOKEN 請填入
     };
 
@@ -285,19 +295,19 @@
       const tomorrow = addDays(today, 1);
       return [
         {
-          id: 'demo_1', type: 'task', title: '核對本週待辦與交接事項', note: '未完成可一鍵順延',
+          id: 'demo_1', type: 'task', source: 'gtasks', title: '核對本週待辦與交接事項', note: '未完成可一鍵順延',
           date: today, time: '09:30', is_completed: false,
           style: { color: '#92400e', noteColor: '#b45309', bg: '#fef3c7', bold: true },
           tags: ['工作', '重要'], attachments: []
         },
         {
-          id: 'demo_2', type: 'event', title: '社區例行巡檢拍照紀錄', note: '記得留存照片備查',
+          id: 'demo_2', type: 'event', source: 'gcal', title: '社區例行巡檢拍照紀錄', note: '記得留存照片備查',
           date: today, time: '14:00', is_completed: false,
           style: { color: '#1e40af', noteColor: '#1d4ed8', bg: '#dbeafe', bold: false },
           tags: ['工作'], attachments: []
         },
         {
-          id: 'demo_3', type: 'task', title: '整理明日會議簡報', note: '',
+          id: 'demo_3', type: 'task', source: 'local', title: '整理明日會議簡報', note: '',
           date: tomorrow, time: '10:00', is_completed: false,
           style: { color: '#1f2937', noteColor: '#4b5563', bg: '#ffffff', bold: false },
           tags: ['個人'], attachments: []
@@ -320,7 +330,7 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => { el.style.display = 'none'; }, 2600);
+      showToast._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
     }
 
     async function apiGet(params = {}) {
@@ -360,6 +370,12 @@
 
     function getTagStyle(name) {
       return state.tags.find(t => t.name === name) || { name, color: '#374151', bg_color: '#e5e7eb' };
+    }
+
+    function renderSourceBadge(source) {
+      if (source === 'gcal') return '<span class="source-badge source-gcal">GCal</span>';
+      if (source === 'gtasks') return '<span class="source-badge source-gtasks">Tasks</span>';
+      return '';
     }
 
     function renderFilterBar() {
@@ -425,6 +441,7 @@
         const cards = items.map(e => {
           const st = e.style || {};
           const tagsHtml = renderTagsHtml(e.tags);
+          const badgeHtml = renderSourceBadge(e.source);
           const noteColor = st.noteColor || st.color || '#4b5563';
           const thumbs = (e.attachments || []).map(a =>
             a.thumbUrl || a.previewDataUrl
@@ -447,6 +464,7 @@
                           style="color:${st.color || '#1f2937'};background:${st.bg || 'transparent'};font-weight:${st.bold ? 700 : 400};">
                       ${escapeHtml(e.title)}
                     </span>
+                    ${badgeHtml}
                   </div>
                   <div class="event-meta">
                     <span>${e.time || '全天'}</span>
@@ -495,10 +513,11 @@
         const chips = dayEvents.slice(0, 4).map(e => {
           const st = e.style || {};
           const icon = e.type === 'task' ? (e.is_completed ? '☑' : '☐') : '📅';
+          const srcTag = e.source === 'gcal' ? '[GCal] ' : (e.source === 'gtasks' ? '[Tasks] ' : '');
           const tagPrefix = (e.tags || []).map(t => `#${t}`).join(' ');
           return `<div class="cal-item ${e.is_completed ? 'completed' : ''}"
                        style="color:${st.color || '#1f2937'};background:${st.bg || '#f3f4f6'};font-weight:${st.bold ? 700 : 400};">
-                    ${icon} ${tagPrefix ? `[${tagPrefix}] ` : ''}${escapeHtml(e.title)}
+                    ${icon} ${srcTag}${tagPrefix ? `[${tagPrefix}] ` : ''}${escapeHtml(e.title)}
                   </div>`;
         }).join('');
         const more = dayEvents.length > 4 ? `<div style="font-size:0.72em;color:var(--muted);">+${dayEvents.length - 4} 項</div>` : '';
@@ -662,6 +681,7 @@
         }
       }
 
+      const existing = state.events.find(x => x.id === document.getElementById('evtId').value);
       const tags = Array.from(document.querySelectorAll('.evt-tag-cb:checked')).map(cb => cb.value);
       const id = document.getElementById('evtId').value;
       const payload = {
@@ -679,7 +699,8 @@
           bold: document.getElementById('evtBold').checked
         },
         tags,
-        attachments: uploaded
+        attachments: uploaded,
+        source: existing ? (existing.source || 'local') : 'local'
       };
 
       try {
@@ -707,6 +728,25 @@
         showToast('已刪除');
       } catch (err) {
         showToast('刪除失敗：' + err.message);
+      }
+    });
+
+    document.getElementById('btnSyncGoogle').addEventListener('click', async () => {
+      const btn = document.getElementById('btnSyncGoogle');
+      if (!CONFIG.API_URL) {
+        showToast('目前為示範模式，填入 CONFIG.API_URL 後即可同步 Google');
+        return;
+      }
+      btn.disabled = true;
+      showToast('正在同步 Google 日曆與 Tasks...');
+      try {
+        const res = await apiPost({ action: 'syncExternal', daysBack: 30, daysForward: 90 });
+        await loadData();
+        showToast(`同步完成：GCal ${res.gcalProcessed || 0} 筆、Tasks ${res.gtasksProcessed || 0} 筆`);
+      } catch (err) {
+        showToast('同步失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
       }
     });
 

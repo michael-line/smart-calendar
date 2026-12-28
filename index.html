@@ -90,17 +90,24 @@
     .tag-pill {
       display: inline-flex; align-items: center; justify-content: center; gap: 3px;
       padding: 1px 6px; border-radius: 999px; font-size: 0.78em; font-weight: 700;
-      border: 1px solid rgba(0,0,0,.08); vertical-align: middle; text-decoration: none;
+      border: 1px solid rgba(0,0,0,.1); vertical-align: middle; text-decoration: none;
+      flex-shrink: 0;
     }
-    .tag-pill.short { min-width: 22px; padding: 1px 4px; }
+    /* 鈍角方框標籤 */
+    .tag-pill.short {
+      min-width: 24px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 5px;
+    }
     .source-badge {
       display: inline-flex; align-items: center;
-      padding: 1px 5px; border-radius: 5px; font-size: 0.72em; font-weight: 700;
-      border: 1px solid transparent; vertical-align: middle;
+      padding: 1px 5px; border-radius: 5px; font-size: 0.7em; font-weight: 700;
+      border: 1px solid transparent; vertical-align: middle; flex-shrink: 0;
     }
     .source-gcal { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
     .source-gtasks { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
-    .tag-filter-btn { padding: 2px 8px; border-radius: 999px; font-size: 0.84em; }
+    .tag-filter-btn { padding: 2px 8px; border-radius: 6px; font-size: 0.84em; }
 
     .day-group {
       background: var(--surface); border: 1px solid var(--border);
@@ -111,20 +118,49 @@
       display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.95em;
     }
     .event-card {
-      padding: 6px 8px; border-bottom: 1px solid #f1f5f9;
+      position: relative;
+      padding: 5px 8px; border-bottom: 1px solid #f1f5f9;
       display: flex; gap: 6px; align-items: flex-start; justify-content: space-between;
+      user-select: none;
     }
     .event-card:last-child { border-bottom: none; }
     .event-card.is-done { background: #f8fafc; }
     .event-card.highlight { outline: 2px solid var(--primary); background: #eff6ff; }
-    .event-main { display: flex; gap: 6px; align-items: flex-start; flex: 1; min-width: 0; }
+    .event-card.dragging { opacity: 0.45; background: #eff6ff; }
+    .event-card.drag-over-top { box-shadow: inset 0 3px 0 var(--primary); }
+    .event-card.drag-over-bottom { box-shadow: inset 0 -3px 0 var(--primary); }
+
+    .drag-grip {
+      color: #9ca3af; font-size: 0.82em; line-height: 1; padding: 3px 1px;
+      cursor: grab; flex-shrink: 0; touch-action: none;
+    }
+    .drag-grip:active { cursor: grabbing; color: var(--primary); }
+
+    .event-main { display: flex; gap: 5px; align-items: flex-start; flex: 1; min-width: 0; }
     .kind-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; flex-shrink: 0; margin-top: 3px; cursor: pointer; }
     .event-title-wrap { flex: 1; min-width: 0; }
-    .event-line { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; line-height: 1.38; }
-    .event-title { display: inline; padding: 1px 5px; border-radius: 5px; word-break: break-word; cursor: pointer; }
+
+    /* 標籤、標題、備註標示盡量同一行 */
+    .event-line {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 5px;
+      align-items: center;
+      line-height: 1.32;
+      min-width: 0;
+    }
+    .event-title {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
     .event-title:hover { filter: brightness(0.97); }
-    .move-btns { display: inline-flex; flex-direction: column; gap: 1px; flex-shrink: 0; }
-    .move-btn { padding: 0 4px; font-size: 0.66em; line-height: 1.15; border-radius: 4px; color: var(--muted); }
     .completed {
       text-decoration: line-through;
       text-decoration-thickness: 2px;
@@ -134,12 +170,13 @@
 
     .detail-toggle-btn {
       padding: 0 6px;
-      font-size: 0.74em;
+      font-size: 0.72em;
       line-height: 1.45;
-      border-radius: 999px;
+      border-radius: 5px;
       background: #eef2ff;
       color: #3730a3;
       border: 1px solid #c7d2fe;
+      flex-shrink: 0;
     }
     .detail-toggle-btn.open { background: #3730a3; color: #fff; border-color: #3730a3; }
 
@@ -170,6 +207,22 @@
     }
     .attach-thumbs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
     .attach-thumbs img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+
+    .drag-ghost {
+      position: fixed;
+      z-index: 80;
+      pointer-events: none;
+      background: #ffffff;
+      border: 2px solid var(--primary);
+      border-radius: 8px;
+      padding: 6px 10px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+      font-size: 0.92em;
+      max-width: 86vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
     /* 搜尋對話框 */
     .search-status-row { display: flex; gap: 6px; align-items: center; font-size: 0.84em; flex-wrap: wrap; }
@@ -479,6 +532,7 @@
     let searchStatusFilter = 'all';
     let modalStyleTouched = false;
     let editingTagOriginalName = '';
+    let dragState = null;
 
     const COLOR_MAP = {
       '紅': '#b91c1c',
@@ -730,18 +784,22 @@
       if (btn) btn.classList.toggle('open', isOpen);
     }
 
-    async function moveEventOrder(date, id, dir) {
+    async function reorderDayEvents(date, draggedId, targetId, placeAfter) {
+      if (!draggedId || !targetId || draggedId === targetId) return;
       const dayItems = state.events
         .filter(e => e.date === date)
         .slice()
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-      const idx = dayItems.findIndex(e => e.id === id);
-      const targetIdx = idx + dir;
-      if (idx < 0 || targetIdx < 0 || targetIdx >= dayItems.length) return;
 
-      const tmp = dayItems[idx];
-      dayItems[idx] = dayItems[targetIdx];
-      dayItems[targetIdx] = tmp;
+      const fromIdx = dayItems.findIndex(e => e.id === draggedId);
+      const targetIdx = dayItems.findIndex(e => e.id === targetId);
+      if (fromIdx < 0 || targetIdx < 0) return;
+
+      const [moved] = dayItems.splice(fromIdx, 1);
+      let insertIdx = dayItems.findIndex(e => e.id === targetId);
+      if (insertIdx < 0) insertIdx = targetIdx;
+      if (placeAfter) insertIdx += 1;
+      dayItems.splice(insertIdx, 0, moved);
 
       const changed = [];
       dayItems.forEach((evt, i) => {
@@ -760,6 +818,118 @@
       }
     }
 
+    function attachDragHandlers(container, date, canReorder) {
+      if (!canReorder) return;
+      const cards = Array.from(container.querySelectorAll('.event-card'));
+
+      cards.forEach(card => {
+        card.setAttribute('draggable', 'true');
+        card.addEventListener('dragstart', (e) => {
+          dragState = { date, id: card.dataset.id };
+          card.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', card.dataset.id);
+          }
+        });
+        card.addEventListener('dragover', (e) => {
+          if (!dragState || dragState.date !== date) return;
+          e.preventDefault();
+          const rect = card.getBoundingClientRect();
+          const placeAfter = e.clientY > rect.top + rect.height / 2;
+          cards.forEach(c => c.classList.remove('drag-over-top', 'drag-over-bottom'));
+          card.classList.add(placeAfter ? 'drag-over-bottom' : 'drag-over-top');
+        });
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('drag-over-top', 'drag-over-bottom');
+        });
+        card.addEventListener('drop', (e) => {
+          if (!dragState || dragState.date !== date) return;
+          e.preventDefault();
+          const rect = card.getBoundingClientRect();
+          const placeAfter = e.clientY > rect.top + rect.height / 2;
+          const fromId = dragState.id;
+          dragState = null;
+          cards.forEach(c => c.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom'));
+          reorderDayEvents(date, fromId, card.dataset.id, placeAfter);
+        });
+        card.addEventListener('dragend', () => {
+          dragState = null;
+          cards.forEach(c => c.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom'));
+        });
+
+        const grip = card.querySelector('.drag-grip');
+        if (grip) {
+          grip.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse') return;
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const evtObj = state.events.find(x => x.id === card.dataset.id);
+            let active = false;
+            let ghost = null;
+            let currentTarget = null;
+            let currentAfter = false;
+
+            const timer = setTimeout(() => {
+              active = true;
+              card.classList.add('dragging');
+              ghost = document.createElement('div');
+              ghost.className = 'drag-ghost';
+              ghost.textContent = stripColorTags(evtObj?.title || '');
+              ghost.style.left = `${startX + 10}px`;
+              ghost.style.top = `${startY - 18}px`;
+              document.body.appendChild(ghost);
+            }, 150);
+
+            const onMove = (ev) => {
+              if (!active && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 12) {
+                clearTimeout(timer);
+                cleanup();
+                return;
+              }
+              if (!active) return;
+              ev.preventDefault();
+              if (ghost) {
+                ghost.style.left = `${ev.clientX + 10}px`;
+                ghost.style.top = `${ev.clientY - 18}px`;
+              }
+              cards.forEach(c => c.classList.remove('drag-over-top', 'drag-over-bottom'));
+              currentTarget = null;
+              for (const c of cards) {
+                const r = c.getBoundingClientRect();
+                if (ev.clientY >= r.top && ev.clientY <= r.bottom) {
+                  currentTarget = c;
+                  currentAfter = ev.clientY > r.top + r.height / 2;
+                  c.classList.add(currentAfter ? 'drag-over-bottom' : 'drag-over-top');
+                  break;
+                }
+              }
+            };
+
+            const onUp = () => {
+              clearTimeout(timer);
+              if (active && currentTarget) {
+                reorderDayEvents(date, card.dataset.id, currentTarget.dataset.id, currentAfter);
+              }
+              cleanup();
+            };
+
+            function cleanup() {
+              cards.forEach(c => c.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom'));
+              if (ghost) ghost.remove();
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              window.removeEventListener('pointercancel', onUp);
+            }
+
+            window.addEventListener('pointermove', onMove, { passive: false });
+            window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', onUp);
+          });
+        }
+      });
+    }
+
     function renderAgenda() {
       const container = document.getElementById('viewContainer');
       const list = filteredEvents();
@@ -776,7 +946,7 @@
       container.innerHTML = dates.map(date => {
         const items = groups[date] || [];
         const canReorder = state.singleDayMode && !state.activeTag;
-        const cards = items.length ? items.map((e, idx) => {
+        const cards = items.length ? items.map(e => {
           const st = e.style || {};
           const tagsHtml = renderTagsHtml(e.tags);
           const badgeHtml = renderSourceBadge(e.source);
@@ -807,28 +977,25 @@
             ? `<input class="kind-icon" type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleComplete('${e.id}', this.checked)" />`
             : `<span class="kind-icon" title="活動" onclick="openEventModal('${e.id}')">📅</span>`;
 
-          const moveHtml = canReorder ? `
-            <div class="move-btns">
-              <button type="button" class="move-btn" title="上移" ${idx === 0 ? 'disabled' : ''} onclick="moveEventOrder('${date}','${e.id}',-1)">▲</button>
-              <button type="button" class="move-btn" title="下移" ${idx === items.length - 1 ? 'disabled' : ''} onclick="moveEventOrder('${date}','${e.id}',1)">▼</button>
-            </div>
-          ` : '';
+          const gripHtml = canReorder ? `<span class="drag-grip" title="按著拖曳調整順序">⋮⋮</span>` : '';
 
           return `
-            <div class="event-card ${isDone ? 'is-done' : ''}" id="card-${e.id}">
+            <div class="event-card ${isDone ? 'is-done' : ''}" id="card-${e.id}" data-id="${e.id}">
               <div class="event-main">
+                ${gripHtml}
                 ${iconHtml}
                 <div class="event-title-wrap">
                   <div class="event-line">
                     ${tagsHtml}
                     <span class="event-title ${isDone ? 'completed' : ''}"
                           onclick="openEventModal('${e.id}')"
+                          title="${escapeAttr(stripColorTags(e.title))}"
                           style="color:${st.color || '#1f2937'};background:${isDone ? '#e5e7eb' : (st.bg || 'transparent')};font-weight:${st.bold ? 700 : 400};">
                       ${renderRichTextHtml(e.title)}
                     </span>
                     ${badgeHtml}
                     ${hasDetail
-                      ? `<button type="button" id="toggle-${e.id}" class="detail-toggle-btn ${isOpen ? 'open' : ''}" onclick="toggleDetail('${e.id}')">${badges.join(' ')} ▾</button>`
+                      ? `<button type="button" id="toggle-${e.id}" class="detail-toggle-btn ${isOpen ? 'open' : ''}" onclick="toggleDetail('${e.id}')">${badges.join('')} ▾</button>`
                       : ''}
                   </div>
                   ${hasDetail ? `
@@ -842,21 +1009,26 @@
                   ` : ''}
                 </div>
               </div>
-              ${moveHtml}
             </div>
           `;
         }).join('') : `<div class="day-header" style="background:#fff;border-bottom:none;color:var(--muted);font-weight:400;">這一天沒有活動或待辦項目</div>`;
 
         return `
-          <div class="day-group">
+          <div class="day-group" data-date="${date}">
             <div class="day-header">
               <span>${date}（${items.length} 項）</span>
               <button style="padding:2px 8px;font-size:0.84em;" onclick="openEventModal(null, '${date}')">＋</button>
             </div>
-            ${cards}
+            <div class="day-cards">${cards}</div>
           </div>
         `;
       }).join('');
+
+      container.querySelectorAll('.day-group').forEach(group => {
+        const date = group.dataset.date;
+        const cardsBox = group.querySelector('.day-cards');
+        if (cardsBox) attachDragHandlers(cardsBox, date, state.singleDayMode && !state.activeTag);
+      });
     }
 
     function renderMonth() {
@@ -1299,7 +1471,6 @@
       }
     });
 
-    /* 標籤管理（支援真正改名與同步事件標籤） */
     function resetTagEditState() {
       editingTagOriginalName = '';
       document.getElementById('newTagName').value = '';
@@ -1338,7 +1509,7 @@
         await apiPost({ action: 'deleteTag', name });
         showToast(`已刪除標籤「${name}」`);
       } catch (err) {
-        showToast(`已從畫面移除（後端若無 deleteTag 可忽略）`);
+        showToast('已從畫面移除（後端若無 deleteTag 可忽略）');
       }
     }
     document.getElementById('btnCancelTagEdit').onclick = resetTagEditState;

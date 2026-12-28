@@ -549,6 +549,7 @@
       API_URL: 'https://script.google.com/macros/s/AKfycbyY9TtBueTdE2PBDIeb2ht-nvNBY37JyK0XbAcfyfGks6sHmouQ5JJLZqDQm1JEFnVk3A/exec',
       TOKEN: ''
     };
+    const CACHE_KEY = 'smart_calendar_cache_v1';
 
     const state = {
       view: 'agenda',
@@ -676,6 +677,27 @@
       showToast._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
     }
 
+    function readCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.events)) return null;
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+    function writeCache() {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+          savedAt: Date.now(),
+          tags: state.tags,
+          events: state.events
+        }));
+      } catch (_) {}
+    }
+
     function autoGrowTitleTextarea() {
       const el = document.getElementById('evtTitle');
       if (!el) return;
@@ -746,6 +768,16 @@
     }
 
     async function loadData() {
+      const cached = readCache();
+      if (cached) {
+        state.tags = (cached.tags && cached.tags.length) ? cached.tags : DEMO_TAGS;
+        state.events = cached.events.map((e, i) => ({
+          ...e,
+          order: typeof e.order === 'number' ? e.order : i
+        }));
+        render();
+      }
+
       try {
         const data = await apiGet();
         state.tags = (data.tags && data.tags.length) ? data.tags : DEMO_TAGS;
@@ -753,11 +785,16 @@
           ...e,
           order: typeof e.order === 'number' ? e.order : i
         }));
+        writeCache();
         render();
       } catch (err) {
-        showToast('讀取失敗：' + err.message);
-        state.tags = DEMO_TAGS;
-        render();
+        if (!cached) {
+          showToast('讀取失敗：' + err.message);
+          state.tags = DEMO_TAGS;
+          render();
+        } else {
+          showToast('使用快取顯示（背景同步失敗）');
+        }
       }
     }
 
@@ -890,6 +927,7 @@
           changed.push(evt);
         }
       });
+      writeCache();
       render();
       try {
         for (const evt of changed) {
@@ -1090,7 +1128,7 @@
 
           const thumbs = attachments.map(a =>
             a.thumbUrl || a.previewDataUrl
-              ? `<a href="${escapeAttr(a.url || '#')}" target="_blank" rel="noopener"><img src="${escapeAttr(a.thumbUrl || a.previewDataUrl)}" alt="${escapeHtml(a.name)}" /></a>`
+              ? `<a href="${escapeAttr(a.url || '#')}" target="_blank" rel="noopener"><img src="${escapeAttr(a.thumbUrl || a.previewDataUrl)}" alt="${escapeHtml(a.name)}" loading="lazy" decoding="async" /></a>`
               : `<a href="${escapeAttr(a.url || '#')}" target="_blank" rel="noopener" class="tag-pill">📎 ${escapeHtml(a.name)}</a>`
           ).join('');
 
@@ -1304,6 +1342,7 @@
       const evt = state.events.find(e => e.id === id);
       if (!evt) return;
       evt.is_completed = checked;
+      writeCache();
       render();
       try {
         await apiPost({ action: 'upsertEvent', event: evt });
@@ -1525,6 +1564,7 @@
           if (idx >= 0) state.events[idx] = finalEvt;
           else state.events.push(finalEvt);
         }
+        writeCache();
         document.getElementById('eventDialog').close();
         render();
         showToast(repeatCount > 1 ? `已建立 ${repeatCount} 筆重複項目` : '已儲存');
@@ -1539,6 +1579,7 @@
       try {
         await apiPost({ action: 'deleteEvent', id });
         state.events = state.events.filter(e => e.id !== id);
+        writeCache();
         document.getElementById('eventDialog').close();
         render();
         showToast('已刪除');
@@ -1606,6 +1647,7 @@
       state.tags = state.tags.filter(t => t.name !== name);
       if (state.activeTag === name) state.activeTag = '';
       if (editingTagOriginalName === name) resetTagEditState();
+      writeCache();
       renderTagsManage();
       render();
       try {
@@ -1647,6 +1689,7 @@
         const idx = state.tags.findIndex(t => t.name === name);
         if (idx >= 0) state.tags[idx] = tag;
         else state.tags.push(tag);
+        writeCache();
         resetTagEditState();
         renderTagsManage();
         render();

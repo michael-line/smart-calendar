@@ -105,7 +105,16 @@
       filter: grayscale(0.8);
     }
     .event-meta { font-size: 0.82em; color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .event-note { font-size: 0.88em; margin-top: 5px; padding: 2px 6px; border-radius: 5px; display: inline-block; word-break: break-word; }
+    .event-note {
+      display: block;
+      font-size: 0.88em;
+      line-height: 1.5;
+      margin-top: 6px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      white-space: pre-line;
+      word-break: break-word;
+    }
     .attach-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .attach-thumbs img { width: 58px; height: 58px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
     .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
@@ -291,7 +300,7 @@
     const state = {
       view: 'agenda',
       cursorDate: formatDate(new Date()),
-      singleDayMode: true, // 預設以單日時間表為主
+      singleDayMode: true,
       sortMode: 'date_desc_tag',
       pendingFirst: true,
       activeTag: '',
@@ -322,6 +331,15 @@
       if (!t || t === 'allDay') return '全天';
       const match = String(t).match(/(\d{2}:\d{2})/);
       return match ? match[1] : '全天';
+    }
+    function cleanNoteText(raw) {
+      let s = String(raw || '');
+      s = s.replace(/您對標題、說明或附件所做的變更都不會儲存。[\s\S]*$/m, '');
+      s = s.replace(/https?:\/\/tasks\.google\.com\/task\/\S+/g, '');
+      s = s.replace(/\r\n?/g, '\n');
+      s = s.replace(/[ \t]+\n/g, '\n');
+      s = s.replace(/\n{3,}/g, '\n\n');
+      return s.trim();
     }
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -477,6 +495,7 @@
           const badgeHtml = renderSourceBadge(e.source);
           const noteColor = st.noteColor || st.color || '#4b5563';
           const isDone = Boolean(e.is_completed);
+          const cleanNote = cleanNoteText(e.note);
           const thumbs = (e.attachments || []).map(a =>
             a.thumbUrl || a.previewDataUrl
               ? `<a href="${a.url || '#'}" target="_blank"><img src="${a.thumbUrl || a.previewDataUrl}" alt="${escapeHtml(a.name)}" /></a>`
@@ -503,8 +522,8 @@
                   <div class="event-meta">
                     <span>${formatTimeLabel(e.time)}</span>
                   </div>
-                  ${e.note
-                    ? `<div class="event-note ${isDone ? 'completed' : ''}" style="color:${noteColor};background:${isDone ? '#f1f5f9' : (st.bg || 'transparent')};font-weight:${st.bold ? 600 : 400};">${escapeHtml(e.note)}</div>`
+                  ${cleanNote
+                    ? `<div class="event-note ${isDone ? 'completed' : ''}" style="color:${noteColor};background:${isDone ? '#f1f5f9' : (st.bg || 'transparent')};font-weight:${st.bold ? 600 : 400};">${escapeHtml(cleanNote)}</div>`
                     : ''}
                   ${thumbs ? `<div class="attach-thumbs">${thumbs}</div>` : ''}
                 </div>
@@ -601,7 +620,7 @@
 
       nEl.style.color = nc;
       nEl.style.fontWeight = bold ? '600' : '400';
-      nEl.textContent = document.getElementById('evtNote').value || '備註顏色預覽';
+      nEl.textContent = cleanNoteText(document.getElementById('evtNote').value) || '備註顏色預覽';
     }
 
     function renderAttachmentPreview() {
@@ -870,6 +889,9 @@
     document.getElementById('closeEventDialog').onclick = () => document.getElementById('eventDialog').close();
     document.getElementById('cancelEvent').onclick = () => document.getElementById('eventDialog').close();
     document.getElementById('closeTagsDialog').onclick = () => document.getElementById('tagsDialog').close();
+
+    window.addEventListener('offline', () => showToast('目前處於離線狀態，無法同步或儲存'));
+    window.addEventListener('online', () => { showToast('網路已恢復，正在重新載入...'); loadData(); });
 
     loadData();
   </script>

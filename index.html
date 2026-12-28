@@ -6,7 +6,7 @@
   <title>自建智慧行事曆</title>
   <style>
     :root {
-      --font-scale: 1.3;
+      --font-scale: 1.4;
       --bg: #f4f6f9;
       --surface: #ffffff;
       --text: #1f2937;
@@ -96,17 +96,18 @@
       display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.95em;
     }
     .event-card {
-      padding: 5px 8px; border-bottom: 1px solid #f1f5f9;
+      padding: 6px 8px; border-bottom: 1px solid #f1f5f9;
       display: flex; gap: 6px; align-items: flex-start; justify-content: space-between;
     }
     .event-card:last-child { border-bottom: none; }
     .event-card.is-done { background: #f8fafc; }
     .event-card.highlight { outline: 2px solid var(--primary); background: #eff6ff; }
     .event-main { display: flex; gap: 6px; align-items: flex-start; flex: 1; min-width: 0; }
-    .kind-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; flex-shrink: 0; margin-top: 2px; }
+    .kind-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; flex-shrink: 0; margin-top: 3px; cursor: pointer; }
     .event-title-wrap { flex: 1; min-width: 0; }
-    .event-line { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; line-height: 1.35; }
-    .event-title { display: inline; padding: 1px 5px; border-radius: 5px; word-break: break-word; }
+    .event-line { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; line-height: 1.38; }
+    .event-title { display: inline; padding: 1px 5px; border-radius: 5px; word-break: break-word; cursor: pointer; }
+    .event-title:hover { filter: brightness(0.97); }
     .time-inline { font-size: 0.78em; color: var(--muted); white-space: nowrap; font-weight: 600; }
     .completed {
       text-decoration: line-through;
@@ -153,9 +154,6 @@
     }
     .attach-thumbs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
     .attach-thumbs img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
-
-    .card-actions { display: flex; gap: 4px; flex-shrink: 0; }
-    .btn-edit { padding: 3px 6px; font-size: 0.8em; }
 
     /* 搜尋對話框 */
     .search-status-row { display: flex; gap: 6px; align-items: center; font-size: 0.84em; flex-wrap: wrap; }
@@ -372,7 +370,7 @@
         </div>
 
         <div>
-          <div style="font-weight:600; margin-bottom:6px;">選擇標籤</div>
+          <div style="font-weight:600; margin-bottom:6px;">選擇標籤（新增時預設跟隨標籤風格，可再修改）</div>
           <div id="evtTagsBox" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
         </div>
 
@@ -423,7 +421,7 @@
       sortMode: 'date_desc_tag',
       pendingFirst: false,
       activeTag: '',
-      fontScale: 1.3,
+      fontScale: 1.4,
       events: [],
       tags: [],
       draftAttachments: [],
@@ -432,6 +430,7 @@
     };
 
     let searchStatusFilter = 'all';
+    let modalStyleTouched = false;
 
     const COLOR_MAP = {
       '紅': '#b91c1c',
@@ -585,7 +584,7 @@
 
       state.tags.forEach(t => {
         const btn = document.createElement('button');
-        btn.textContent = `#${t.name}`;
+        btn.textContent = t.name;
         btn.className = 'tag-filter-btn';
         btn.style.background = t.bg_color;
         btn.style.color = t.color;
@@ -655,7 +654,7 @@
     function renderTagsHtml(tags) {
       return (tags || []).map(tag => {
         const ts = getTagStyle(tag);
-        return `<span class="tag-pill" style="background:${ts.bg_color};color:${ts.color};">#${escapeHtml(tag)}</span>`;
+        return `<span class="tag-pill" style="background:${ts.bg_color};color:${ts.color};">${escapeHtml(tag)}</span>`;
       }).join('');
     }
 
@@ -713,7 +712,7 @@
 
           const iconHtml = e.type === 'task'
             ? `<input class="kind-icon" type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleComplete('${e.id}', this.checked)" />`
-            : `<span class="kind-icon" title="活動">📅</span>`;
+            : `<span class="kind-icon" title="活動" onclick="openEventModal('${e.id}')">📅</span>`;
 
           return `
             <div class="event-card ${isDone ? 'is-done' : ''}" id="card-${e.id}">
@@ -723,6 +722,7 @@
                   <div class="event-line">
                     ${tagsHtml}
                     <span class="event-title ${isDone ? 'completed' : ''}"
+                          onclick="openEventModal('${e.id}')"
                           style="color:${st.color || '#1f2937'};background:${isDone ? '#e5e7eb' : (st.bg || 'transparent')};font-weight:${st.bold ? 700 : 400};">
                       ${renderRichTextHtml(e.title)}
                     </span>
@@ -742,9 +742,6 @@
                     </div>
                   ` : ''}
                 </div>
-              </div>
-              <div class="card-actions">
-                <button class="btn-edit" onclick="openEventModal('${e.id}')">編輯</button>
               </div>
             </div>
           `;
@@ -781,7 +778,7 @@
         const chips = dayEvents.slice(0, 4).map(e => {
           const st = e.style || {};
           const icon = e.type === 'task' ? (e.is_completed ? '☑' : '☐') : '📅';
-          const tagPrefix = (e.tags || []).map(t => `#${t}`).join(' ');
+          const tagPrefix = (e.tags || []).join(' ');
           return `<div class="cal-item ${e.is_completed ? 'completed' : ''}"
                        style="color:${st.color || '#1f2937'};background:${e.is_completed ? '#e5e7eb' : (st.bg || '#f3f4f6')};font-weight:${st.bold ? 700 : 400};">
                     ${icon} ${tagPrefix ? `[${tagPrefix}] ` : ''}${escapeHtml(stripColorTags(e.title))}
@@ -975,9 +972,22 @@
       renderAttachmentPreview();
     }
 
+    function applyPrimaryTagStyleIfNew() {
+      const isEdit = Boolean(document.getElementById('evtId').value);
+      if (isEdit || modalStyleTouched) return;
+      const checked = Array.from(document.querySelectorAll('.evt-tag-cb:checked'));
+      if (!checked.length) return;
+      const ts = getTagStyle(checked[0].value);
+      document.getElementById('evtColor').value = ts.color || '#1f2937';
+      document.getElementById('evtNoteColor').value = ts.color || '#4b5563';
+      document.getElementById('evtBg').value = ts.bg_color || '#ffffff';
+      updateStylePreview();
+    }
+
     function openEventModal(id = null, defaultDate = null) {
       const dlg = document.getElementById('eventDialog');
       const evt = id ? state.events.find(e => e.id === id) : null;
+      modalStyleTouched = false;
 
       document.getElementById('eventDialogTitle').textContent = evt ? '編輯項目' : '新增項目';
       document.getElementById('evtId').value = evt ? evt.id : '';
@@ -1004,6 +1014,10 @@
           ${escapeHtml(t.name)}
         </label>
       `).join('');
+
+      document.querySelectorAll('.evt-tag-cb').forEach(cb => {
+        cb.addEventListener('change', applyPrimaryTagStyleIfNew);
+      });
 
       state.draftAttachments = evt ? [...(evt.attachments || [])] : [];
       state.pendingFiles = [];
@@ -1038,12 +1052,17 @@
       });
     }
 
-    ['evtTitle', 'evtNote', 'evtColor', 'evtNoteColor', 'evtBg', 'evtBold'].forEach(id => {
+    ['evtTitle', 'evtNote', 'evtBold'].forEach(id => {
       document.getElementById(id).addEventListener('input', updateStylePreview);
       document.getElementById(id).addEventListener('change', updateStylePreview);
     });
+    ['evtColor', 'evtNoteColor', 'evtBg'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => { modalStyleTouched = true; updateStylePreview(); });
+      document.getElementById(id).addEventListener('change', () => { modalStyleTouched = true; updateStylePreview(); });
+    });
     document.querySelectorAll('.preset-bg').forEach(btn => {
       btn.addEventListener('click', () => {
+        modalStyleTouched = true;
         document.getElementById('evtBg').value = btn.dataset.bg;
         document.getElementById('evtColor').value = btn.dataset.fg;
         document.getElementById('evtNoteColor').value = btn.dataset.nc;
@@ -1152,7 +1171,7 @@
       document.getElementById('tagsManageList').innerHTML = state.tags.map(t => `
         <button type="button" class="tag-pill" style="background:${t.bg_color};color:${t.color};"
                 onclick="fillTagForm('${escapeHtml(t.name)}','${t.bg_color}','${t.color}')">
-          #${escapeHtml(t.name)}
+          ${escapeHtml(t.name)}
         </button>
       `).join('');
     }

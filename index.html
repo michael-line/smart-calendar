@@ -15,13 +15,13 @@
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --danger: #dc2626;
-      --radius: 12px;
+      --radius: 10px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
-      font-size: calc(15px * var(--font-scale));
+      font-size: calc(14px * var(--font-scale));
       background: var(--bg);
       color: var(--text);
     }
@@ -31,24 +31,30 @@
       z-index: 20;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 6px 10px;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 5px;
       align-items: center;
       justify-content: space-between;
     }
-    .brand { font-weight: 700; font-size: 1.15em; display: flex; align-items: center; gap: 8px; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .brand { font-weight: 700; font-size: 1.02em; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; flex: 1; justify-content: flex-end; }
+    .btn-group { display: inline-flex; align-items: center; }
+    .btn-group button { border-radius: 0; margin-left: -1px; }
+    .btn-group button:first-child { border-radius: 7px 0 0 7px; margin-left: 0; }
+    .btn-group button:last-child { border-radius: 0 7px 7px 0; }
+
     button, input, select, textarea {
       font: inherit;
-      border-radius: 8px;
+      border-radius: 7px;
       border: 1px solid var(--border);
-      padding: 7px 11px;
+      padding: 4px 7px;
       background: var(--surface);
       color: var(--text);
+      line-height: 1.25;
     }
-    button { cursor: pointer; font-weight: 600; transition: .15s; }
+    button { cursor: pointer; font-weight: 600; transition: .12s; white-space: nowrap; }
     button:hover:not(:disabled) { background: #f3f4f6; }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -58,143 +64,221 @@
     button.danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
     button.active { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
 
-    .container { max-width: 1120px; margin: 16px auto; padding: 0 14px 48px; }
+    .period-label { min-width: 92px; text-align: center; font-size: 0.92em; padding: 0 3px; }
+    .container { max-width: 1120px; margin: 8px auto; padding: 0 8px 40px; }
+
     .filter-bar {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
-      margin-bottom: 14px; background: var(--surface); padding: 10px 12px;
-      border-radius: var(--radius); border: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+      margin-bottom: 8px; background: var(--surface); padding: 6px 9px;
+      border-radius: var(--radius); border: 1px solid var(--border); font-size: 0.9em;
     }
-    .filter-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
     .tag-pill {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 2px 8px; border-radius: 999px; font-size: 0.8em; font-weight: 600;
-      border: 1px solid rgba(0,0,0,.08); vertical-align: middle;
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 1px 6px; border-radius: 999px; font-size: 0.78em; font-weight: 600;
+      border: 1px solid rgba(0,0,0,.08); vertical-align: middle; text-decoration: none;
     }
     .source-badge {
       display: inline-flex; align-items: center;
-      padding: 1px 6px; border-radius: 6px; font-size: 0.75em; font-weight: 700;
-      border: 1px solid transparent;
+      padding: 1px 5px; border-radius: 5px; font-size: 0.72em; font-weight: 700;
+      border: 1px solid transparent; vertical-align: middle;
     }
     .source-gcal { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
     .source-gtasks { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
-    .tag-filter-btn { padding: 4px 10px; border-radius: 999px; font-size: 0.85em; }
+    .tag-filter-btn { padding: 2px 8px; border-radius: 999px; font-size: 0.84em; }
 
     .day-group {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); margin-bottom: 14px; overflow: hidden;
+      border-radius: var(--radius); margin-bottom: 8px; overflow: hidden;
     }
     .day-header {
-      padding: 10px 14px; background: #f9fafb; border-bottom: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+      padding: 6px 10px; background: #f9fafb; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.95em;
     }
     .event-card {
-      padding: 10px 14px; border-bottom: 1px solid #f1f5f9;
-      display: flex; gap: 10px; align-items: flex-start; justify-content: space-between;
+      padding: 5px 8px; border-bottom: 1px solid #f1f5f9;
+      display: flex; gap: 6px; align-items: flex-start; justify-content: space-between;
     }
     .event-card:last-child { border-bottom: none; }
     .event-card.is-done { background: #f8fafc; }
-    .event-main { display: flex; gap: 10px; align-items: flex-start; flex: 1; min-width: 0; }
-    .kind-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; flex-shrink: 0; margin-top: 2px; }
+    .event-card.highlight { outline: 2px solid var(--primary); background: #eff6ff; }
+    .event-main { display: flex; gap: 6px; align-items: flex-start; flex: 1; min-width: 0; }
+    .kind-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; flex-shrink: 0; margin-top: 2px; }
     .event-title-wrap { flex: 1; min-width: 0; }
-    .event-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .event-title { display: inline-block; padding: 2px 7px; border-radius: 6px; word-break: break-word; }
+    .event-line { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; line-height: 1.35; }
+    .event-title { display: inline; padding: 1px 5px; border-radius: 5px; word-break: break-word; }
+    .time-inline { font-size: 0.78em; color: var(--muted); white-space: nowrap; font-weight: 600; }
     .completed {
       text-decoration: line-through;
       text-decoration-thickness: 2px;
       opacity: 0.52;
       filter: grayscale(0.8);
     }
-    .event-meta { font-size: 0.82em; color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .detail-toggle-btn {
+      padding: 0 6px;
+      font-size: 0.74em;
+      line-height: 1.45;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+    }
+    .detail-toggle-btn.open { background: #3730a3; color: #fff; border-color: #3730a3; }
+
+    .event-detail-panel {
+      display: none;
+      margin-top: 5px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 0.86em;
+    }
+    .event-detail-panel.open { display: block; }
     .event-note {
       display: block;
-      font-size: 0.88em;
-      line-height: 1.5;
-      margin-top: 6px;
-      padding: 5px 9px;
-      border-radius: 6px;
+      line-height: 1.45;
+      padding: 4px 7px;
+      border-radius: 5px;
       white-space: pre-line;
       word-break: break-word;
     }
-    .attach-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .attach-thumbs img { width: 58px; height: 58px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
-    .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .detail-links { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .detail-link-chip {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 7px; border-radius: 6px; font-size: 0.82em;
+      background: #e0f2fe; color: #0369a1; text-decoration: none;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .attach-thumbs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .attach-thumbs img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
 
-    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-    .cal-dow { text-align: center; font-weight: 700; color: var(--muted); padding: 6px 0; font-size: 0.85em; }
+    .card-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .btn-edit { padding: 3px 6px; font-size: 0.8em; }
+
+    /* 搜尋對話框 */
+    .search-status-row { display: flex; gap: 6px; align-items: center; font-size: 0.84em; flex-wrap: wrap; }
+    .search-results { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow: auto; }
+    .search-item {
+      border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px;
+      display: flex; flex-direction: column; gap: 4px; background: #fff;
+    }
+    .search-item-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .search-snippet { font-size: 0.82em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .search-actions { display: flex; gap: 5px; flex-shrink: 0; }
+
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-dow { text-align: center; font-weight: 700; color: var(--muted); padding: 4px 0; font-size: 0.82em; }
     .cal-cell {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-      min-height: 112px; padding: 6px; display: flex; flex-direction: column; gap: 4px; cursor: pointer;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      min-height: 92px; padding: 4px; display: flex; flex-direction: column; gap: 3px; cursor: pointer;
     }
     .cal-cell.muted { opacity: 0.45; }
     .cal-cell.today { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-    .cal-num { font-size: 0.85em; font-weight: 700; display: flex; justify-content: space-between; }
+    .cal-num { font-size: 0.82em; font-weight: 700; }
     .cal-item {
-      font-size: 0.78em; padding: 2px 5px; border-radius: 5px;
+      font-size: 0.74em; padding: 1px 4px; border-radius: 4px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
     dialog {
-      border: none; border-radius: 14px; padding: 0; width: min(560px, 94vw);
+      border: none; border-radius: 12px; padding: 0; width: min(560px, 95vw);
       box-shadow: 0 20px 50px rgba(0,0,0,.22); background: var(--surface); color: var(--text);
     }
     dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
-    .modal-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-    .modal-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
-    .modal-footer { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .style-preview { padding: 10px 12px; border-radius: 8px; border: 1px dashed var(--border); }
-    .preview-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-    .preview-item { position: relative; width: 78px; font-size: 0.72em; text-align: center; }
-    .preview-item img { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+    .modal-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .modal-header { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .modal-footer { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .style-preview { padding: 8px 10px; border-radius: 8px; border: 1px dashed var(--border); }
+    .preview-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preview-item { position: relative; width: 70px; font-size: 0.7em; text-align: center; }
+    .preview-item img { width: 70px; height: 70px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
     .status-toast {
-      position: fixed; bottom: 18px; right: 18px; z-index: 50;
-      background: #111827; color: #fff; padding: 10px 14px; border-radius: 10px;
-      font-size: 0.9em; display: none;
+      position: fixed; bottom: 14px; right: 14px; z-index: 60;
+      background: #111827; color: #fff; padding: 8px 12px; border-radius: 9px;
+      font-size: 0.86em; display: none;
+    }
+
+    @media (max-width: 640px) {
+      body { font-size: calc(13px * var(--font-scale)); }
+      header { padding: 5px 6px; gap: 4px; }
+      .brand { font-size: 0.94em; }
+      button, select, input { padding: 3px 6px; font-size: 0.9em; }
+      .period-label { min-width: 76px; font-size: 0.86em; }
+      .event-card { padding: 5px 6px; }
+      .cal-cell { min-height: 74px; padding: 3px; }
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">📅 智慧行事曆</div>
+    <div class="brand">📅 行事曆</div>
     <div class="toolbar">
-      <button id="btnPrev">◀</button>
-      <button id="btnToday" class="active">今天</button>
-      <button id="btnShowAll">全部日期</button>
-      <button id="btnNext">▶</button>
-      <strong id="periodLabel" style="min-width: 130px; text-align:center;"></strong>
-      <button id="viewAgenda" class="active">時間表</button>
-      <button id="viewMonth">月曆</button>
-      <button id="btnSyncGoogle" class="sync">🔄 同步 Google</button>
-      <button id="btnRollover" class="warn">↪ 未完成順延至明天</button>
-      <button id="btnTagsModal">🏷️ 標籤</button>
-      <button id="btnFontMinus">A-</button>
-      <button id="btnFontPlus">A+</button>
-      <button id="btnNew" class="primary">＋ 新增</button>
+      <div class="btn-group">
+        <button id="btnPrev" title="上一頁">◀</button>
+        <button id="btnToday" class="active">今</button>
+        <button id="btnShowAll" title="全部日期">全</button>
+        <button id="btnNext" title="下一頁">▶</button>
+      </div>
+      <strong id="periodLabel" class="period-label"></strong>
+      <button id="btnSearch" title="搜尋內容">🔍</button>
+      <div class="btn-group">
+        <button id="viewAgenda" class="active">列表</button>
+        <button id="viewMonth">月曆</button>
+      </div>
+      <button id="btnSyncGoogle" class="sync" title="同步 Google">🔄</button>
+      <button id="btnRollover" class="warn" title="未完成順延至明天">↪</button>
+      <button id="btnTagsModal" title="標籤管理">🏷️</button>
+      <div class="btn-group">
+        <button id="btnFontMinus" title="縮小字體">A-</button>
+        <button id="btnFontPlus" title="放大字體">A+</button>
+      </div>
+      <button id="btnNew" class="primary">＋</button>
     </div>
   </header>
 
   <main class="container">
     <section class="filter-bar">
       <div class="filter-group" id="tagFilterBar">
-        <span style="color:var(--muted); font-size:0.88em;">標籤篩選：</span>
+        <span style="color:var(--muted); font-size:0.86em;">標籤：</span>
       </div>
       <div class="filter-group">
-        <label style="font-size:0.85em; color:var(--muted);">排序：
+        <label style="font-size:0.84em; color:var(--muted);">排序
           <select id="sortMode">
-            <option value="date_desc_tag">日期(新→舊)＋標籤</option>
-            <option value="date_asc_tag">日期(舊→新)＋標籤</option>
-            <option value="tag_asc_date">標籤(A→Z)＋日期</option>
-            <option value="tag_desc_date">標籤(Z→A)＋日期</option>
+            <option value="date_desc_tag">新→舊＋標籤</option>
+            <option value="date_asc_tag">舊→新＋標籤</option>
+            <option value="tag_asc_date">標籤A→Z</option>
+            <option value="tag_desc_date">標籤Z→A</option>
           </select>
         </label>
-        <label style="font-size:0.85em; display:inline-flex; align-items:center; gap:4px;">
-          <input type="checkbox" id="pendingFirst" checked /> 未完成優先
+        <label style="font-size:0.84em; display:inline-flex; align-items:center; gap:3px;">
+          <input type="checkbox" id="pendingFirst" checked /> 未完優先
         </label>
       </div>
     </section>
     <section id="viewContainer"></section>
   </main>
+
+  <!-- 搜尋對話框 -->
+  <dialog id="searchDialog">
+    <div class="modal-header">
+      <span>🔍 搜尋活動與待辦</span>
+      <button type="button" id="closeSearchDialog">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="search" id="searchInput" placeholder="輸入關鍵字（標題、備註、連結、檔名、日期、標籤、已完成）..." autofocus />
+      <div class="search-status-row">
+        <button type="button" class="search-status-btn active" data-status="all">全部</button>
+        <button type="button" class="search-status-btn" data-status="pending">未完成</button>
+        <button type="button" class="search-status-btn" data-status="done">已完成</button>
+      </div>
+      <div id="searchCount" style="font-size:0.82em; color:var(--muted);"></div>
+      <div id="searchResults" class="search-results"></div>
+    </div>
+  </dialog>
 
   <dialog id="eventDialog">
     <form id="eventForm" method="dialog">
@@ -227,14 +311,14 @@
           <input type="text" id="evtTitle" required placeholder="例如：確認年度報表 / 管委會開會" />
         </label>
         <label>備註
-          <textarea id="evtNote" rows="2" placeholder="補充說明..."></textarea>
+          <textarea id="evtNote" rows="2" placeholder="補充說明或連結..."></textarea>
         </label>
 
         <div>
           <div style="font-weight:600; margin-bottom:6px;">字體顏色 / 備註顏色 / 粗細 / 背景色</div>
           <div class="row-3">
-            <label>標題顏色 <input type="color" id="evtColor" value="#1f2937" /></label>
-            <label>備註顏色 <input type="color" id="evtNoteColor" value="#4b5563" /></label>
+            <label>標題色 <input type="color" id="evtColor" value="#1f2937" /></label>
+            <label>備註色 <input type="color" id="evtNoteColor" value="#4b5563" /></label>
             <label>背景色 <input type="color" id="evtBg" value="#fef3c7" /></label>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center;">
@@ -308,8 +392,11 @@
       events: [],
       tags: [],
       draftAttachments: [],
-      pendingFiles: []
+      pendingFiles: [],
+      expandedIds: new Set()
     };
+
+    let searchStatusFilter = 'all';
 
     const DEMO_TAGS = [
       { name: '重要', color: '#991b1b', bg_color: '#fee2e2' },
@@ -340,6 +427,17 @@
       s = s.replace(/[ \t]+\n/g, '\n');
       s = s.replace(/\n{3,}/g, '\n\n');
       return s.trim();
+    }
+    function extractLinks(event) {
+      const urls = new Set();
+      const raw = String(event.note || '');
+      (raw.match(/https?:\/\/[^\s<>()]+/g) || []).forEach(u => {
+        if (!u.includes('tasks.google.com/task/')) urls.add(u);
+      });
+      (event.attachments || []).forEach(a => {
+        if (a && a.url && /^https?:\/\//.test(a.url)) urls.add(a.url);
+      });
+      return Array.from(urls);
     }
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -393,7 +491,7 @@
 
     function renderFilterBar() {
       const bar = document.getElementById('tagFilterBar');
-      bar.innerHTML = '<span style="color:var(--muted); font-size:0.88em;">標籤篩選：</span>';
+      bar.innerHTML = '<span style="color:var(--muted); font-size:0.86em;">標籤：</span>';
       const allBtn = document.createElement('button');
       allBtn.textContent = '全部';
       allBtn.className = 'tag-filter-btn ' + (state.activeTag === '' ? 'active' : '');
@@ -457,7 +555,7 @@
       const [y, m] = state.cursorDate.split('-').map(Number);
       document.getElementById('periodLabel').textContent = (state.view === 'agenda' && state.singleDayMode)
         ? state.cursorDate
-        : `${y} 年 ${m} 月`;
+        : `${y}/${m}`;
       document.getElementById('viewAgenda').classList.toggle('active', state.view === 'agenda');
       document.getElementById('viewMonth').classList.toggle('active', state.view === 'month');
       document.getElementById('btnToday').classList.toggle('active', state.view === 'agenda' && state.singleDayMode && state.cursorDate === formatDate(new Date()));
@@ -472,6 +570,16 @@
         const ts = getTagStyle(tag);
         return `<span class="tag-pill" style="background:${ts.bg_color};color:${ts.color};">#${escapeHtml(tag)}</span>`;
       }).join('');
+    }
+
+    function toggleDetail(id) {
+      if (state.expandedIds.has(id)) state.expandedIds.delete(id);
+      else state.expandedIds.add(id);
+      const panel = document.getElementById(`detail-${id}`);
+      const btn = document.getElementById(`toggle-${id}`);
+      const isOpen = state.expandedIds.has(id);
+      if (panel) panel.classList.toggle('open', isOpen);
+      if (btn) btn.classList.toggle('open', isOpen);
     }
 
     function renderAgenda() {
@@ -496,10 +604,24 @@
           const noteColor = st.noteColor || st.color || '#4b5563';
           const isDone = Boolean(e.is_completed);
           const cleanNote = cleanNoteText(e.note);
-          const thumbs = (e.attachments || []).map(a =>
+          const links = extractLinks(e);
+          const attachments = e.attachments || [];
+          const hasDetail = Boolean(cleanNote || links.length || attachments.length);
+          const isOpen = state.expandedIds.has(e.id);
+
+          const badges = [];
+          if (cleanNote) badges.push('📝');
+          if (links.length) badges.push(`🔗${links.length > 1 ? links.length : ''}`);
+          if (attachments.length) badges.push(`📎${attachments.length}`);
+
+          const thumbs = attachments.map(a =>
             a.thumbUrl || a.previewDataUrl
-              ? `<a href="${a.url || '#'}" target="_blank"><img src="${a.thumbUrl || a.previewDataUrl}" alt="${escapeHtml(a.name)}" /></a>`
-              : `<a href="${a.url || '#'}" target="_blank" class="tag-pill">📎 ${escapeHtml(a.name)}</a>`
+              ? `<a href="${escapeAttr(a.url || '#')}" target="_blank" rel="noopener"><img src="${escapeAttr(a.thumbUrl || a.previewDataUrl)}" alt="${escapeHtml(a.name)}" /></a>`
+              : `<a href="${escapeAttr(a.url || '#')}" target="_blank" rel="noopener" class="tag-pill">📎 ${escapeHtml(a.name)}</a>`
+          ).join('');
+
+          const linksHtml = links.map(u =>
+            `<a href="${escapeAttr(u)}" target="_blank" rel="noopener" class="detail-link-chip">🔗 ${escapeHtml(u)}</a>`
           ).join('');
 
           const iconHtml = e.type === 'task'
@@ -507,7 +629,7 @@
             : `<span class="kind-icon" title="活動">📅</span>`;
 
           return `
-            <div class="event-card ${isDone ? 'is-done' : ''}">
+            <div class="event-card ${isDone ? 'is-done' : ''}" id="card-${e.id}">
               <div class="event-main">
                 ${iconHtml}
                 <div class="event-title-wrap">
@@ -518,18 +640,24 @@
                       ${escapeHtml(e.title)}
                     </span>
                     ${badgeHtml}
+                    <span class="time-inline">${formatTimeLabel(e.time)}</span>
+                    ${hasDetail
+                      ? `<button type="button" id="toggle-${e.id}" class="detail-toggle-btn ${isOpen ? 'open' : ''}" onclick="toggleDetail('${e.id}')">${badges.join(' ')} ▾</button>`
+                      : ''}
                   </div>
-                  <div class="event-meta">
-                    <span>${formatTimeLabel(e.time)}</span>
-                  </div>
-                  ${cleanNote
-                    ? `<div class="event-note ${isDone ? 'completed' : ''}" style="color:${noteColor};background:${isDone ? '#f1f5f9' : (st.bg || 'transparent')};font-weight:${st.bold ? 600 : 400};">${escapeHtml(cleanNote)}</div>`
-                    : ''}
-                  ${thumbs ? `<div class="attach-thumbs">${thumbs}</div>` : ''}
+                  ${hasDetail ? `
+                    <div id="detail-${e.id}" class="event-detail-panel ${isOpen ? 'open' : ''}">
+                      ${cleanNote
+                        ? `<div class="event-note ${isDone ? 'completed' : ''}" style="color:${noteColor};background:${isDone ? '#f1f5f9' : (st.bg || 'transparent')};font-weight:${st.bold ? 600 : 400};">${escapeHtml(cleanNote)}</div>`
+                        : ''}
+                      ${linksHtml ? `<div class="detail-links">${linksHtml}</div>` : ''}
+                      ${thumbs ? `<div class="attach-thumbs">${thumbs}</div>` : ''}
+                    </div>
+                  ` : ''}
                 </div>
               </div>
               <div class="card-actions">
-                <button onclick="openEventModal('${e.id}')">編輯</button>
+                <button class="btn-edit" onclick="openEventModal('${e.id}')">編輯</button>
               </div>
             </div>
           `;
@@ -539,7 +667,7 @@
           <div class="day-group">
             <div class="day-header">
               <span>${date}（${items.length} 項）</span>
-              <button style="padding:3px 9px;font-size:0.85em;" onclick="openEventModal(null, '${date}')">＋ 新增</button>
+              <button style="padding:2px 8px;font-size:0.84em;" onclick="openEventModal(null, '${date}')">＋</button>
             </div>
             ${cards}
           </div>
@@ -589,6 +717,106 @@
     function escapeHtml(s) {
       return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/`/g, '&#96;');
+    }
+
+    /* 搜尋功能（含已完成項目與狀態篩選） */
+    function runSearch(query) {
+      const q = String(query || '').trim().toLowerCase();
+      const box = document.getElementById('searchResults');
+      const countEl = document.getElementById('searchCount');
+
+      const baseList = state.events.filter(e => {
+        if (searchStatusFilter === 'done') return Boolean(e.is_completed);
+        if (searchStatusFilter === 'pending') return !e.is_completed;
+        return true;
+      });
+
+      if (!q) {
+        countEl.textContent = `符合條件 ${baseList.length} 筆（輸入關鍵字可縮小範圍）`;
+        box.innerHTML = '';
+        return;
+      }
+
+      const matches = baseList.filter(e => {
+        const hay = [
+          e.title,
+          e.note,
+          e.date,
+          e.is_completed ? '已完成 done' : '未完成 pending',
+          ...(e.tags || []),
+          ...(e.attachments || []).map(a => `${a.name || ''} ${a.url || ''}`)
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      }).slice(0, 60);
+
+      countEl.textContent = `找到 ${matches.length} 筆`;
+      box.innerHTML = matches.map(e => {
+        const snippet = cleanNoteText(e.note) || (e.attachments || []).map(a => a.name).join(', ') || '';
+        const doneBadge = e.is_completed
+          ? '<span class="tag-pill" style="background:#e5e7eb;color:#374151;">✓ 已完成</span>'
+          : '';
+        return `
+          <div class="search-item">
+            <div class="search-item-top">
+              <div style="min-width:0;">
+                <span class="time-inline">${escapeHtml(e.date)} ${formatTimeLabel(e.time)}</span>
+                ${doneBadge}
+                ${renderTagsHtml(e.tags)}
+                <strong class="${e.is_completed ? 'completed' : ''}" style="margin-left:4px;">${escapeHtml(e.title)}</strong>
+              </div>
+              <div class="search-actions">
+                <button type="button" onclick="jumpToEvent('${e.id}')">前往</button>
+                <button type="button" class="primary" onclick="openFromSearch('${e.id}')">開啟</button>
+              </div>
+            </div>
+            ${snippet ? `<div class="search-snippet">${escapeHtml(snippet)}</div>` : ''}
+          </div>
+        `;
+      }).join('') || '<div style="color:var(--muted);">無符合結果</div>';
+    }
+
+    function jumpToEvent(id) {
+      const evt = state.events.find(e => e.id === id);
+      if (!evt) return;
+      document.getElementById('searchDialog').close();
+      state.view = 'agenda';
+      state.singleDayMode = true;
+      state.cursorDate = evt.date;
+      state.expandedIds.add(evt.id);
+      render();
+      requestAnimationFrame(() => {
+        const card = document.getElementById(`card-${evt.id}`);
+        if (card) {
+          card.classList.add('highlight');
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => card.classList.remove('highlight'), 2200);
+        }
+      });
+    }
+
+    function openFromSearch(id) {
+      document.getElementById('searchDialog').close();
+      openEventModal(id);
+    }
+
+    document.getElementById('btnSearch').onclick = () => {
+      const dlg = document.getElementById('searchDialog');
+      const input = document.getElementById('searchInput');
+      dlg.showModal();
+      runSearch(input.value);
+      setTimeout(() => input.focus(), 50);
+    };
+    document.getElementById('searchInput').addEventListener('input', (e) => runSearch(e.target.value));
+    document.getElementById('closeSearchDialog').onclick = () => document.getElementById('searchDialog').close();
+    document.querySelectorAll('.search-status-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        searchStatusFilter = btn.dataset.status;
+        document.querySelectorAll('.search-status-btn').forEach(b => b.classList.toggle('active', b === btn));
+        runSearch(document.getElementById('searchInput').value);
+      });
+    });
 
     async function toggleComplete(id, checked) {
       const evt = state.events.find(e => e.id === id);
@@ -633,7 +861,7 @@
         <div class="preview-item">
           ${item.previewDataUrl || item.thumbUrl
             ? `<img src="${item.previewDataUrl || item.thumbUrl}" alt="${escapeHtml(item.name)}" />`
-            : `<div style="height:78px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:8px;">📎</div>`}
+            : `<div style="height:70px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:6px;">📎</div>`}
           <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.name)}</div>
           <button type="button" style="padding:1px 5px;font-size:0.75em;" onclick="removeAttachment('${item._kind}', ${item._idx})">移除</button>
         </div>

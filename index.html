@@ -92,12 +92,18 @@
       display: flex; gap: 10px; align-items: flex-start; justify-content: space-between;
     }
     .event-card:last-child { border-bottom: none; }
+    .event-card.is-done { background: #f8fafc; }
     .event-main { display: flex; gap: 10px; align-items: flex-start; flex: 1; min-width: 0; }
     .kind-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; flex-shrink: 0; margin-top: 2px; }
     .event-title-wrap { flex: 1; min-width: 0; }
     .event-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .event-title { display: inline-block; padding: 2px 7px; border-radius: 6px; word-break: break-word; }
-    .completed { text-decoration: line-through; opacity: 0.65; }
+    .completed {
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      opacity: 0.52;
+      filter: grayscale(0.8);
+    }
     .event-meta { font-size: 0.82em; color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .event-note { font-size: 0.88em; margin-top: 5px; padding: 2px 6px; border-radius: 5px; display: inline-block; word-break: break-word; }
     .attach-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -144,10 +150,10 @@
     <div class="brand">📅 智慧行事曆</div>
     <div class="toolbar">
       <button id="btnPrev">◀</button>
-      <button id="btnToday">今天未完成</button>
-      <button id="btnShowAll" class="active">全部日期</button>
+      <button id="btnToday" class="active">今天</button>
+      <button id="btnShowAll">全部日期</button>
       <button id="btnNext">▶</button>
-      <strong id="periodLabel" style="min-width: 110px; text-align:center;"></strong>
+      <strong id="periodLabel" style="min-width: 130px; text-align:center;"></strong>
       <button id="viewAgenda" class="active">時間表</button>
       <button id="viewMonth">月曆</button>
       <button id="btnSyncGoogle" class="sync">🔄 同步 Google</button>
@@ -285,7 +291,7 @@
     const state = {
       view: 'agenda',
       cursorDate: formatDate(new Date()),
-      todayPendingOnly: false, // 點「今天未完成」時設為 true
+      singleDayMode: true, // 預設以單日時間表為主
       sortMode: 'date_desc_tag',
       pendingFirst: true,
       activeTag: '',
@@ -363,7 +369,7 @@
 
     function renderSourceBadge(source) {
       if (source === 'gcal') return '<span class="source-badge source-gcal">GCal</span>';
-      if (source === 'gtasks') return '<span class="source-badge source-gtasks">Tasks</span>';
+      if (source === 'gtasks' || source === 'gtasks_mirror') return '<span class="source-badge source-gtasks">Tasks</span>';
       return '';
     }
 
@@ -412,17 +418,15 @@
       if (state.sortMode === 'date_asc_tag') {
         return dateCmp || tagCmp || formatTimeLabel(a.time).localeCompare(formatTimeLabel(b.time));
       }
-      // date_desc_tag
       return (-dateCmp) || tagCmp || formatTimeLabel(a.time).localeCompare(formatTimeLabel(b.time));
     }
 
     function filteredEvents() {
-      const todayStr = formatDate(new Date());
       return state.events
         .filter(e => {
           if (state.activeTag && !(e.tags || []).includes(state.activeTag)) return false;
-          if (state.todayPendingOnly) {
-            return e.date === todayStr && !e.is_completed;
+          if (state.view === 'agenda' && state.singleDayMode) {
+            return e.date === state.cursorDate;
           }
           return true;
         })
@@ -433,13 +437,13 @@
     function render() {
       renderFilterBar();
       const [y, m] = state.cursorDate.split('-').map(Number);
-      document.getElementById('periodLabel').textContent = state.todayPendingOnly
-        ? `今天未完成 (${formatDate(new Date())})`
+      document.getElementById('periodLabel').textContent = (state.view === 'agenda' && state.singleDayMode)
+        ? state.cursorDate
         : `${y} 年 ${m} 月`;
       document.getElementById('viewAgenda').classList.toggle('active', state.view === 'agenda');
       document.getElementById('viewMonth').classList.toggle('active', state.view === 'month');
-      document.getElementById('btnToday').classList.toggle('active', state.todayPendingOnly);
-      document.getElementById('btnShowAll').classList.toggle('active', !state.todayPendingOnly);
+      document.getElementById('btnToday').classList.toggle('active', state.view === 'agenda' && state.singleDayMode && state.cursorDate === formatDate(new Date()));
+      document.getElementById('btnShowAll').classList.toggle('active', state.view === 'agenda' && !state.singleDayMode);
 
       if (state.view === 'agenda') renderAgenda();
       else renderMonth();
@@ -461,22 +465,18 @@
         groups[e.date].push(e);
       });
 
-      const dates = Object.keys(groups).sort((a, b) =>
-        state.sortMode === 'date_asc_tag' ? a.localeCompare(b) : b.localeCompare(a)
-      );
-
-      if (!dates.length) {
-        container.innerHTML = `<div class="day-group"><div class="day-header">${state.todayPendingOnly ? '今天沒有未完成的活動或工作 🎉' : '目前沒有符合條件的項目'}</div></div>`;
-        return;
-      }
+      const dates = state.singleDayMode
+        ? [state.cursorDate]
+        : Object.keys(groups).sort((a, b) => state.sortMode === 'date_asc_tag' ? a.localeCompare(b) : b.localeCompare(a));
 
       container.innerHTML = dates.map(date => {
-        const items = groups[date];
-        const cards = items.map(e => {
+        const items = groups[date] || [];
+        const cards = items.length ? items.map(e => {
           const st = e.style || {};
           const tagsHtml = renderTagsHtml(e.tags);
           const badgeHtml = renderSourceBadge(e.source);
           const noteColor = st.noteColor || st.color || '#4b5563';
+          const isDone = Boolean(e.is_completed);
           const thumbs = (e.attachments || []).map(a =>
             a.thumbUrl || a.previewDataUrl
               ? `<a href="${a.url || '#'}" target="_blank"><img src="${a.thumbUrl || a.previewDataUrl}" alt="${escapeHtml(a.name)}" /></a>`
@@ -484,18 +484,18 @@
           ).join('');
 
           const iconHtml = e.type === 'task'
-            ? `<input class="kind-icon" type="checkbox" ${e.is_completed ? 'checked' : ''} onchange="toggleComplete('${e.id}', this.checked)" />`
+            ? `<input class="kind-icon" type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleComplete('${e.id}', this.checked)" />`
             : `<span class="kind-icon" title="活動">📅</span>`;
 
           return `
-            <div class="event-card">
+            <div class="event-card ${isDone ? 'is-done' : ''}">
               <div class="event-main">
                 ${iconHtml}
                 <div class="event-title-wrap">
                   <div class="event-line">
                     ${tagsHtml}
-                    <span class="event-title ${e.is_completed ? 'completed' : ''}"
-                          style="color:${st.color || '#1f2937'};background:${st.bg || 'transparent'};font-weight:${st.bold ? 700 : 400};">
+                    <span class="event-title ${isDone ? 'completed' : ''}"
+                          style="color:${st.color || '#1f2937'};background:${isDone ? '#e5e7eb' : (st.bg || 'transparent')};font-weight:${st.bold ? 700 : 400};">
                       ${escapeHtml(e.title)}
                     </span>
                     ${badgeHtml}
@@ -504,7 +504,7 @@
                     <span>${formatTimeLabel(e.time)}</span>
                   </div>
                   ${e.note
-                    ? `<div class="event-note ${e.is_completed ? 'completed' : ''}" style="color:${noteColor};background:${st.bg || 'transparent'};font-weight:${st.bold ? 600 : 400};">${escapeHtml(e.note)}</div>`
+                    ? `<div class="event-note ${isDone ? 'completed' : ''}" style="color:${noteColor};background:${isDone ? '#f1f5f9' : (st.bg || 'transparent')};font-weight:${st.bold ? 600 : 400};">${escapeHtml(e.note)}</div>`
                     : ''}
                   ${thumbs ? `<div class="attach-thumbs">${thumbs}</div>` : ''}
                 </div>
@@ -514,7 +514,7 @@
               </div>
             </div>
           `;
-        }).join('');
+        }).join('') : `<div class="day-header" style="background:#fff;border-bottom:none;color:var(--muted);font-weight:400;">這一天沒有活動或待辦項目</div>`;
 
         return `
           <div class="day-group">
@@ -549,7 +549,7 @@
           const icon = e.type === 'task' ? (e.is_completed ? '☑' : '☐') : '📅';
           const tagPrefix = (e.tags || []).map(t => `#${t}`).join(' ');
           return `<div class="cal-item ${e.is_completed ? 'completed' : ''}"
-                       style="color:${st.color || '#1f2937'};background:${st.bg || '#f3f4f6'};font-weight:${st.bold ? 700 : 400};">
+                       style="color:${st.color || '#1f2937'};background:${e.is_completed ? '#e5e7eb' : (st.bg || '#f3f4f6')};font-weight:${st.bold ? 700 : 400};">
                     ${icon} ${tagPrefix ? `[${tagPrefix}] ` : ''}${escapeHtml(e.title)}
                   </div>`;
         }).join('');
@@ -829,26 +829,33 @@
     document.getElementById('pendingFirst').onchange = (e) => { state.pendingFirst = e.target.checked; render(); };
     document.getElementById('btnToday').onclick = () => {
       state.cursorDate = formatDate(new Date());
-      state.todayPendingOnly = true;
+      state.singleDayMode = true;
       state.view = 'agenda';
       render();
     };
     document.getElementById('btnShowAll').onclick = () => {
-      state.todayPendingOnly = false;
+      state.singleDayMode = false;
+      state.view = 'agenda';
       render();
     };
     document.getElementById('viewAgenda').onclick = () => { state.view = 'agenda'; render(); };
     document.getElementById('viewMonth').onclick = () => { state.view = 'month'; render(); };
     document.getElementById('btnPrev').onclick = () => {
-      state.todayPendingOnly = false;
-      const [y, m] = state.cursorDate.split('-').map(Number);
-      state.cursorDate = formatDate(new Date(y, m - 2, 1));
+      if (state.view === 'agenda' && state.singleDayMode) {
+        state.cursorDate = addDays(state.cursorDate, -1);
+      } else {
+        const [y, m] = state.cursorDate.split('-').map(Number);
+        state.cursorDate = formatDate(new Date(y, m - 2, 1));
+      }
       render();
     };
     document.getElementById('btnNext').onclick = () => {
-      state.todayPendingOnly = false;
-      const [y, m] = state.cursorDate.split('-').map(Number);
-      state.cursorDate = formatDate(new Date(y, m, 1));
+      if (state.view === 'agenda' && state.singleDayMode) {
+        state.cursorDate = addDays(state.cursorDate, 1);
+      } else {
+        const [y, m] = state.cursorDate.split('-').map(Number);
+        state.cursorDate = formatDate(new Date(y, m, 1));
+      }
       render();
     };
     document.getElementById('btnFontMinus').onclick = () => {

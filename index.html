@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>自建智慧行事曆</title>
+  <style>
+    :root {
+      --font-scale: 1;
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      font-size: calc(15px * var(--font-scale));
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 1.15em; display: flex; align-items: center; gap: 8px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, input, select, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    button { cursor: pointer; font-weight: 600; transition: .15s; }
+    button:hover { background: #f3f4f6; }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    button.danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    button.active { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+
+    .container { max-width: 1120px; margin: 16px auto; padding: 0 14px 48px; }
+    .filter-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 14px; background: var(--surface); padding: 10px 12px;
+      border-radius: var(--radius); border: 1px solid var(--border);
+    }
+    .tag-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 0.8em; font-weight: 600;
+      border: 1px solid rgba(0,0,0,.08);
+    }
+    .tag-filter-btn { padding: 4px 10px; border-radius: 999px; font-size: 0.85em; }
+
+    /* 時間表視圖 */
+    .day-group {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 14px; overflow: hidden;
+    }
+    .day-header {
+      padding: 10px 14px; background: #f9fafb; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+    }
+    .event-card {
+      padding: 10px 14px; border-bottom: 1px solid #f1f5f9;
+      display: flex; gap: 10px; align-items: flex-start; justify-content: space-between;
+    }
+    .event-card:last-child { border-bottom: none; }
+    .event-main { display: flex; gap: 10px; align-items: flex-start; flex: 1; min-width: 0; }
+    .event-title-wrap { flex: 1; min-width: 0; }
+    .event-title { display: inline-block; padding: 2px 6px; border-radius: 6px; word-break: break-word; }
+    .completed { text-decoration: line-through; opacity: 0.65; }
+    .event-meta { font-size: 0.82em; color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .attach-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .attach-thumbs img { width: 58px; height: 58px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+    .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    /* 月曆視圖 */
+    .calendar-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+    }
+    .cal-dow { text-align: center; font-weight: 700; color: var(--muted); padding: 6px 0; font-size: 0.85em; }
+    .cal-cell {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      min-height: 112px; padding: 6px; display: flex; flex-direction: column; gap: 4px; cursor: pointer;
+    }
+    .cal-cell.muted { opacity: 0.45; }
+    .cal-cell.today { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+    .cal-num { font-size: 0.85em; font-weight: 700; display: flex; justify-content: space-between; }
+    .cal-item {
+      font-size: 0.78em; padding: 2px 5px; border-radius: 5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* 彈窗 */
+    dialog {
+      border: none; border-radius: 14px; padding: 0; width: min(560px, 94vw);
+      box-shadow: 0 20px 50px rgba(0,0,0,.22); background: var(--surface); color: var(--text);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+    .modal-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .modal-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .modal-footer { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .style-preview { padding: 8px 12px; border-radius: 8px; border: 1px dashed var(--border); }
+    .preview-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .preview-item { position: relative; width: 78px; font-size: 0.72em; text-align: center; }
+    .preview-item img { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+    .status-toast {
+      position: fixed; bottom: 18px; right: 18px; z-index: 50;
+      background: #111827; color: #fff; padding: 10px 14px; border-radius: 10px;
+      font-size: 0.9em; display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">📅 智慧行事曆</div>
+    <div class="toolbar">
+      <button id="btnPrev">◀</button>
+      <button id="btnToday">今天</button>
+      <button id="btnNext">▶</button>
+      <strong id="periodLabel" style="min-width: 110px; text-align:center;"></strong>
+      <button id="viewAgenda" class="active">時間表</button>
+      <button id="viewMonth">月曆</button>
+      <button id="btnRollover" class="warn">↪ 未完成順延至明天</button>
+      <button id="btnTagsModal">🏷️ 標籤</button>
+      <button id="btnFontMinus">A-</button>
+      <button id="btnFontPlus">A+</button>
+      <button id="btnNew" class="primary">＋ 新增</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="filter-bar" id="tagFilterBar">
+      <span style="color:var(--muted); font-size:0.88em;">標籤篩選：</span>
+    </section>
+    <section id="viewContainer"></section>
+  </main>
+
+  <!-- 事件編輯彈窗 -->
+  <dialog id="eventDialog">
+    <form id="eventForm" method="dialog">
+      <div class="modal-header">
+        <span id="eventDialogTitle">新增項目</span>
+        <button type="button" id="closeEventDialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="evtId" />
+        <div class="row-2">
+          <label>類型
+            <select id="evtType">
+              <option value="task">待辦事項 (工作)</option>
+              <option value="event">活動</option>
+            </select>
+          </label>
+          <label>日期
+            <input type="date" id="evtDate" required />
+          </label>
+        </div>
+        <div class="row-2">
+          <label>時間
+            <input type="time" id="evtTime" />
+          </label>
+          <label style="display:flex; align-items:flex-end; gap:8px;">
+            <input type="checkbox" id="evtCompleted" /> 已完成
+          </label>
+        </div>
+        <label>標題
+          <input type="text" id="evtTitle" required placeholder="例如：確認年度報表 / 管委會開會" />
+        </label>
+        <label>備註
+          <textarea id="evtNote" rows="2" placeholder="補充說明..."></textarea>
+        </label>
+
+        <!-- 樣式設定 -->
+        <div>
+          <div style="font-weight:600; margin-bottom:6px;">字體顏色 / 粗細 / 背景色</div>
+          <div class="row-2">
+            <label>字體顏色 <input type="color" id="evtColor" value="#1f2937" /></label>
+            <label>背景色 <input type="color" id="evtBg" value="#fef3c7" /></label>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center;">
+            <label style="display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" id="evtBold" /> 粗體
+            </label>
+            <button type="button" class="preset-bg" data-bg="#ffffff" data-fg="#1f2937">白底</button>
+            <button type="button" class="preset-bg" data-bg="#fef3c7" data-fg="#92400e">黃螢光</button>
+            <button type="button" class="preset-bg" data-bg="#dbeafe" data-fg="#1e40af">藍底</button>
+            <button type="button" class="preset-bg" data-bg="#fee2e2" data-fg="#991b1b">紅底</button>
+          </div>
+          <div id="stylePreview" class="style-preview" style="margin-top:8px;">樣式預覽文字</div>
+        </div>
+
+        <!-- 標籤多選 -->
+        <div>
+          <div style="font-weight:600; margin-bottom:6px;">選擇標籤</div>
+          <div id="evtTagsBox" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        </div>
+
+        <!-- 多檔上傳與預覽 -->
+        <div>
+          <div style="font-weight:600; margin-bottom:6px;">相片 / 檔案附件</div>
+          <input type="file" id="evtFiles" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" />
+          <div id="attachmentPreview" class="preview-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnDeleteEvent" class="danger" style="display:none;">刪除</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button type="button" id="cancelEvent">取消</button>
+          <button type="submit" class="primary">儲存</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 標籤管理彈窗 -->
+  <dialog id="tagsDialog">
+    <div class="modal-header">
+      <span>標籤管理</span>
+      <button type="button" id="closeTagsDialog">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input type="text" id="newTagName" placeholder="標籤名稱（如：急件）" style="flex:1; min-width:140px;" />
+        <input type="color" id="newTagBg" value="#e0e7ff" title="標籤底色" />
+        <input type="color" id="newTagColor" value="#3730a3" title="標籤文字色" />
+        <button type="button" id="btnSaveTag" class="primary">新增/更新</button>
+      </div>
+      <div id="tagsManageList" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;"></div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="status-toast"></div>
+
+  <script>
+    const CONFIG = {
+      API_URL: '', // 填入你的 GAS Web App 網址
+      TOKEN: ''    // 若後端有設定 API_TOKEN 請填入
+    };
+
+    const state = {
+      view: 'agenda', // 'agenda' | 'month'
+      cursorDate: formatDate(new Date()),
+      activeTag: '',
+      fontScale: 1,
+      events: [],
+      tags: [],
+      draftAttachments: [],
+      pendingFiles: []
+    };
+
+    // 離線示範資料（未填 API_URL 時使用）
+    const DEMO_TAGS = [
+      { name: '重要', color: '#991b1b', bg_color: '#fee2e2' },
+      { name: '工作', color: '#1e40af', bg_color: '#dbeafe' },
+      { name: '個人', color: '#065f46', bg_color: '#d1fae5' }
+    ];
+
+    function initDemoEvents() {
+      const today = formatDate(new Date());
+      const tomorrow = addDays(today, 1);
+      return [
+        {
+          id: 'demo_1', type: 'task', title: '核對本週待辦與交接事項', note: '未完成可一鍵順延',
+          date: today, time: '09:30', is_completed: false,
+          style: { color: '#92400e', bg: '#fef3c7', bold: true },
+          tags: ['工作', '重要'], attachments: []
+        },
+        {
+          id: 'demo_2', type: 'event', title: '社區例行巡檢拍照紀錄', note: '',
+          date: today, time: '14:00', is_completed: false,
+          style: { color: '#1e40af', bg: '#dbeafe', bold: false },
+          tags: ['工作'], attachments: []
+        },
+        {
+          id: 'demo_3', type: 'task', title: '整理明日會議簡報', note: '',
+          date: tomorrow, time: '10:00', is_completed: false,
+          style: { color: '#1f2937', bg: '#ffffff', bold: false },
+          tags: ['個人'], attachments: []
+        }
+      ];
+    }
+
+    function formatDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+    function addDays(dateStr, diff) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return formatDate(new Date(y, m - 1, d + diff));
+    }
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = 'none'; }, 2600);
+    }
+
+    async function apiGet(params = {}) {
+      if (!CONFIG.API_URL) {
+        return { tags: DEMO_TAGS, events: initDemoEvents() };
+      }
+      const q = new URLSearchParams({ action: 'bootstrap', token: CONFIG.TOKEN, ...params });
+      const res = await fetch(`${CONFIG.API_URL}?${q.toString()}`);
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'API GET error');
+      return json.data;
+    }
+
+    async function apiPost(payload) {
+      if (!CONFIG.API_URL) {
+        return { offline: true };
+      }
+      const res = await fetch(CONFIG.API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ token: CONFIG.TOKEN, ...payload })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'API POST error');
+      return json.data;
+    }
+
+    async function loadData() {
+      try {
+        const data = await apiGet();
+        state.tags = data.tags || DEMO_TAGS;
+        state.events = data.events || [];
+        render();
+      } catch (err) {
+        showToast('讀取失敗，改用示範資料：' + err.message);
+        state.tags = DEMO_TAGS;
+        state.events = initDemoEvents();
+        render();
+      }
+    }
+
+    function getTagStyle(name) {
+      const found = state.tags.find(t => t.name === name);
+      return found || { name, color: '#374151', bg_color: '#e5e7eb' };
+    }
+
+    function renderFilterBar() {
+      const bar = document.getElementById('tagFilterBar');
+      bar.innerHTML = '<span style="color:var(--muted); font-size:0.88em;">標籤篩選：</span>';
+      const allBtn = document.createElement('button');
+      allBtn.textContent = '全部';
+      allBtn.className = 'tag-filter-btn ' + (state.activeTag === '' ? 'active' : '');
+      allBtn.onclick = () => { state.activeTag = ''; render(); };
+      bar.appendChild(allBtn);
+
+      state.tags.forEach(t => {
+        const btn = document.createElement('button');
+        btn.textContent = `#${t.name}`;
+        btn.className = 'tag-filter-btn';
+        btn.style.background = t.bg_color;
+        btn.style.color = t.color;
+        btn.style.outline = state.activeTag === t.name ? '2px solid #111827' : 'none';
+        btn.onclick = () => { state.activeTag = state.activeTag === t.name ? '' : t.name; render(); };
+        bar.appendChild(btn);
+      });
+    }
+
+    function filteredEvents() {
+      return state.events.filter(e => !state.activeTag || (e.tags || []).includes(state.activeTag));
+    }
+
+    function render() {
+      renderFilterBar();
+      const [y, m] = state.cursorDate.split('-').map(Number);
+      document.getElementById('periodLabel').textContent = `${y} 年 ${m} 月`;
+      document.getElementById('viewAgenda').classList.toggle('active', state.view === 'agenda');
+      document.getElementById('viewMonth').classList.toggle('active', state.view === 'month');
+
+      if (state.view === 'agenda') renderAgenda();
+      else renderMonth();
+    }
+
+    function renderAgenda() {
+      const container = document.getElementById('viewContainer');
+      const list = filteredEvents();
+      const groups = {};
+      list.forEach(e => {
+        if (!groups[e.date]) groups[e.date] = [];
+        groups[e.date].push(e);
+      });
+
+      const dates = Object.keys(groups).sort();
+      if (!dates.length) {
+        container.innerHTML = '<div class="day-group"><div class="day-header">目前沒有符合條件的項目</div></div>';
+        return;
+      }
+
+      container.innerHTML = dates.map(date => {
+        const items = groups[date];
+        const cards = items.map(e => {
+          const st = e.style || {};
+          const tagsHtml = (e.tags || []).map(tag => {
+            const ts = getTagStyle(tag);
+            return `<span class="tag-pill" style="background:${ts.bg_color};color:${ts.color};">#${tag}</span>`;
+          }).join('');
+          const thumbs = (e.attachments || []).map(a =>
+            a.thumbUrl || a.previewDataUrl
+              ? `<a href="${a.url || '#'}" target="_blank"><img src="${a.thumbUrl || a.previewDataUrl}" alt="${a.name}" /></a>`
+              : `<a href="${a.url || '#'}" target="_blank" class="tag-pill">📎 ${a.name}</a>`
+          ).join('');
+
+          return `
+            <div class="event-card">
+              <div class="event-main">
+                ${e.type === 'task'
+                  ? `<input type="checkbox" ${e.is_completed ? 'checked' : ''} onchange="toggleComplete('${e.id}', this.checked)" />`
+                  : `<span>📌</span>`}
+                <div class="event-title-wrap">
+                  <span class="event-title ${e.is_completed ? 'completed' : ''}"
+                        style="color:${st.color || '#1f2937'};background:${st.bg || 'transparent'};font-weight:${st.bold ? 700 : 400};">
+                    ${escapeHtml(e.title)}
+                  </span>
+                  <div class="event-meta">
+                    <span>${e.type === 'task' ? '待辦' : '活動'} · ${e.time || '全天'}</span>
+                    ${tagsHtml}
+                  </div>
+                  ${e.note ? `<div style="font-size:0.86em;color:var(--muted);margin-top:4px;">${escapeHtml(e.note)}</div>` : ''}
+                  ${thumbs ? `<div class="attach-thumbs">${thumbs}</div>` : ''}
+                </div>
+              </div>
+              <div class="card-actions">
+                <button onclick="openEventModal('${e.id}')">編輯</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="day-group">
+            <div class="day-header">
+              <span>${date}</span>
+              <button style="padding:3px 9px;font-size:0.85em;" onclick="openEventModal(null, '${date}')">＋ 新增</button>
+            </div>
+            ${cards}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMonth() {
+      const container = document.getElementById('viewContainer');
+      const [y, m] = state.cursorDate.split('-').map(Number);
+      const firstDay = new Date(y, m - 1, 1);
+      const startDow = firstDay.getDay();
+      const gridStart = addDays(formatDate(firstDay), -startDow);
+      const todayStr = formatDate(new Date());
+      const list = filteredEvents();
+
+      const dows = ['日', '一', '二', '三', '四', '五', '六'];
+      let html = '<div class="calendar-grid">' + dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+      for (let i = 0; i < 42; i++) {
+        const dStr = addDays(gridStart, i);
+        const inMonth = Number(dStr.split('-')[1]) === m;
+        const dayEvents = list.filter(e => e.date === dStr);
+        const chips = dayEvents.slice(0, 4).map(e => {
+          const st = e.style || {};
+          const tagPrefix = (e.tags && e.tags[0]) ? `[${e.tags[0]}] ` : '';
+          return `<div class="cal-item ${e.is_completed ? 'completed' : ''}"
+                       style="color:${st.color || '#1f2937'};background:${st.bg || '#f3f4f6'};font-weight:${st.bold ? 700 : 400};">
+                    ${tagPrefix}${escapeHtml(e.title)}
+                  </div>`;
+        }).join('');
+        const more = dayEvents.length > 4 ? `<div style="font-size:0.72em;color:var(--muted);">+${dayEvents.length - 4} 項</div>` : '';
+
+        html += `
+          <div class="cal-cell ${inMonth ? '' : 'muted'} ${dStr === todayStr ? 'today' : ''}"
+               onclick="openEventModal(null, '${dStr}')">
+            <div class="cal-num"><span>${Number(dStr.split('-')[2])}</span></div>
+            ${chips}${more}
+          </div>
+        `;
+      }
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    async function toggleComplete(id, checked) {
+      const evt = state.events.find(e => e.id === id);
+      if (!evt) return;
+      evt.is_completed = checked;
+      render();
+      try {
+        await apiPost({ action: 'upsertEvent', event: evt });
+        showToast(checked ? '已完成' : '已標示為未完成');
+      } catch (err) {
+        showToast('更新失敗：' + err.message);
+      }
+    }
+
+    function updateStylePreview() {
+      const p = document.getElementById('stylePreview');
+      p.style.color = document.getElementById('evtColor').value;
+      p.style.background = document.getElementById('evtBg').value;
+      p.style.fontWeight = document.getElementById('evtBold').checked ? '700' : '400';
+      p.textContent = document.getElementById('evtTitle').value || '樣式預覽文字';
+    }
+
+    function renderAttachmentPreview() {
+      const box = document.getElementById('attachmentPreview');
+      const all = [
+        ...state.draftAttachments.map((a, idx) => ({ ...a, _kind: 'saved', _idx: idx })),
+        ...state.pendingFiles.map((f, idx) => ({ name: f.name, previewDataUrl: f.previewDataUrl, _kind: 'pending', _idx: idx }))
+      ];
+      box.innerHTML = all.map(item => `
+        <div class="preview-item">
+          ${item.previewDataUrl || item.thumbUrl
+            ? `<img src="${item.previewDataUrl || item.thumbUrl}" alt="${escapeHtml(item.name)}" />`
+            : `<div style="height:78px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:8px;">📎</div>`}
+          <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.name)}</div>
+          <button type="button" style="padding:1px 5px;font-size:0.75em;" onclick="removeAttachment('${item._kind}', ${item._idx})">移除</button>
+        </div>
+      `).join('');
+    }
+
+    function removeAttachment(kind, idx) {
+      if (kind === 'saved') state.draftAttachments.splice(idx, 1);
+      else state.pendingFiles.splice(idx, 1);
+      renderAttachmentPreview();
+    }
+
+    function openEventModal(id = null, defaultDate = null) {
+      const dlg = document.getElementById('eventDialog');
+      const evt = id ? state.events.find(e => e.id === id) : null;
+
+      document.getElementById('eventDialogTitle').textContent = evt ? '編輯項目' : '新增項目';
+      document.getElementById('evtId').value = evt ? evt.id : '';
+      document.getElementById('evtType').value = evt ? evt.type : 'task';
+      document.getElementById('evtDate').value = evt ? evt.date : (defaultDate || state.cursorDate);
+      document.getElementById('evtTime').value = evt && evt.time !== 'allDay' ? evt.time : '';
+      document.getElementById('evtCompleted').checked = evt ? Boolean(evt.is_completed) : false;
+      document.getElementById('evtTitle').value = evt ? evt.title : '';
+      document.getElementById('evtNote').value = evt ? evt.note : '';
+
+      const st = (evt && evt.style) || { color: '#1f2937', bg: '#ffffff', bold: false };
+      document.getElementById('evtColor').value = st.color || '#1f2937';
+      document.getElementById('evtBg').value = st.bg || '#ffffff';
+      document.getElementById('evtBold').checked = Boolean(st.bold);
+
+      const selectedTags = new Set((evt && evt.tags) || []);
+      const tagsBox = document.getElementById('evtTagsBox');
+      tagsBox.innerHTML = state.tags.map(t => `
+        <label class="tag-pill" style="background:${t.bg_color};color:${t.color};cursor:pointer;">
+          <input type="checkbox" class="evt-tag-cb" value="${escapeHtml(t.name)}" ${selectedTags.has(t.name) ? 'checked' : ''} />
+          ${escapeHtml(t.name)}
+        </label>
+      `).join('');
+
+      state.draftAttachments = evt ? [...(evt.attachments || [])] : [];
+      state.pendingFiles = [];
+      document.getElementById('evtFiles').value = '';
+      renderAttachmentPreview();
+      updateStylePreview();
+
+      document.getElementById('btnDeleteEvent').style.display = evt ? 'inline-block' : 'none';
+      dlg.showModal();
+    }
+
+    document.getElementById('evtFiles').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        const base64 = await fileToBase64(file);
+        state.pendingFiles.push({
+          name: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          base64,
+          previewDataUrl: file.type.startsWith('image/') ? base64 : ''
+        });
+      }
+      renderAttachmentPreview();
+    });
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    ['evtTitle', 'evtColor', 'evtBg', 'evtBold'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateStylePreview);
+      document.getElementById(id).addEventListener('change', updateStylePreview);
+    });
+    document.querySelectorAll('.preset-bg').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('evtBg').value = btn.dataset.bg;
+        document.getElementById('evtColor').value = btn.dataset.fg;
+        updateStylePreview();
+      });
+    });
+
+    document.getElementById('eventForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const uploaded = [...state.draftAttachments];
+
+      for (const pf of state.pendingFiles) {
+        if (CONFIG.API_URL) {
+          showToast(`上傳中：${pf.name}`);
+          const info = await apiPost({ action: 'uploadFile', file: pf });
+          uploaded.push(info);
+        } else {
+          uploaded.push({ name: pf.name, previewDataUrl: pf.previewDataUrl, url: '#' });
+        }
+      }
+
+      const tags = Array.from(document.querySelectorAll('.evt-tag-cb:checked')).map(cb => cb.value);
+      const id = document.getElementById('evtId').value;
+      const payload = {
+        id: id || undefined,
+        type: document.getElementById('evtType').value,
+        date: document.getElementById('evtDate').value,
+        time: document.getElementById('evtTime').value || 'allDay',
+        is_completed: document.getElementById('evtCompleted').checked,
+        title: document.getElementById('evtTitle').value.trim(),
+        note: document.getElementById('evtNote').value.trim(),
+        style: {
+          color: document.getElementById('evtColor').value,
+          bg: document.getElementById('evtBg').value,
+          bold: document.getElementById('evtBold').checked
+        },
+        tags,
+        attachments: uploaded
+      };
+
+      try {
+        const saved = await apiPost({ action: 'upsertEvent', event: payload });
+        const finalEvt = saved && saved.id ? saved : { ...payload, id: id || 'local_' + Date.now() };
+        const idx = state.events.findIndex(x => x.id === finalEvt.id);
+        if (idx >= 0) state.events[idx] = finalEvt;
+        else state.events.push(finalEvt);
+        document.getElementById('eventDialog').close();
+        render();
+        showToast('已儲存');
+      } catch (err) {
+        showToast('儲存失敗：' + err.message);
+      }
+    });
+
+    document.getElementById('btnDeleteEvent').addEventListener('click', async () => {
+      const id = document.getElementById('evtId').value;
+      if (!id) return;
+      try {
+        await apiPost({ action: 'deleteEvent', id });
+        state.events = state.events.filter(e => e.id !== id);
+        document.getElementById('eventDialog').close();
+        render();
+        showToast('已刪除');
+      } catch (err) {
+        showToast('刪除失敗：' + err.message);
+      }
+    });
+
+    document.getElementById('btnRollover').addEventListener('click', async () => {
+      const today = formatDate(new Date());
+      const tomorrow = addDays(today, 1);
+      try {
+        const res = await apiPost({ action: 'rolloverTasks', fromDate: today });
+        let movedCount = res && typeof res.movedCount === 'number' ? res.movedCount : 0;
+        if (!CONFIG.API_URL) {
+          state.events.forEach(e => {
+            if (e.type === 'task' && e.date === today && !e.is_completed) {
+              e.date = tomorrow;
+              movedCount++;
+            }
+          });
+        } else {
+          await loadData();
+        }
+        render();
+        showToast(`已將 ${movedCount} 項未完成待辦順延至 ${tomorrow}`);
+      } catch (err) {
+        showToast('順延失敗：' + err.message);
+      }
+    });
+
+    // 標籤管理
+    function renderTagsManage() {
+      const box = document.getElementById('tagsManageList');
+      box.innerHTML = state.tags.map(t => `
+        <button type="button" class="tag-pill" style="background:${t.bg_color};color:${t.color};"
+                onclick="fillTagForm('${escapeHtml(t.name)}','${t.bg_color}','${t.color}')">
+          #${escapeHtml(t.name)}
+        </button>
+      `).join('');
+    }
+    function fillTagForm(name, bg, color) {
+      document.getElementById('newTagName').value = name;
+      document.getElementById('newTagBg').value = bg;
+      document.getElementById('newTagColor').value = color;
+    }
+    document.getElementById('btnTagsModal').onclick = () => {
+      renderTagsManage();
+      document.getElementById('tagsDialog').showModal();
+    };
+    document.getElementById('btnSaveTag').onclick = async () => {
+      const name = document.getElementById('newTagName').value.trim();
+      if (!name) return;
+      const tag = {
+        name,
+        bg_color: document.getElementById('newTagBg').value,
+        color: document.getElementById('newTagColor').value
+      };
+      try {
+        await apiPost({ action: 'upsertTag', tag });
+        const idx = state.tags.findIndex(t => t.name === name);
+        if (idx >= 0) state.tags[idx] = tag;
+        else state.tags.push(tag);
+        renderTagsManage();
+        render();
+        showToast('標籤已更新');
+      } catch (err) {
+        showToast('標籤儲存失敗：' + err.message);
+      }
+    };
+
+    // 工具列控制
+    document.getElementById('viewAgenda').onclick = () => { state.view = 'agenda'; render(); };
+    document.getElementById('viewMonth').onclick = () => { state.view = 'month'; render(); };
+    document.getElementById('btnToday').onclick = () => { state.cursorDate = formatDate(new Date()); render(); };
+    document.getElementById('btnPrev').onclick = () => {
+      const [y, m] = state.cursorDate.split('-').map(Number);
+      state.cursorDate = formatDate(new Date(y, m - 2, 1));
+      render();
+    };
+    document.getElementById('btnNext').onclick = () => {
+      const [y, m] = state.cursorDate.split('-').map(Number);
+      state.cursorDate = formatDate(new Date(y, m, 1));
+      render();
+    };
+    document.getElementById('btnFontMinus').onclick = () => {
+      state.fontScale = Math.max(0.85, +(state.fontScale - 0.1).toFixed(2));
+      document.documentElement.style.setProperty('--font-scale', state.fontScale);
+    };
+    document.getElementById('btnFontPlus').onclick = () => {
+      state.fontScale = Math.min(1.45, +(state.fontScale + 0.1).toFixed(2));
+      document.documentElement.style.setProperty('--font-scale', state.fontScale);
+    };
+    document.getElementById('btnNew').onclick = () => openEventModal(null, state.cursorDate);
+    document.getElementById('closeEventDialog').onclick = () => document.getElementById('eventDialog').close();
+    document.getElementById('cancelEvent').onclick = () => document.getElementById('eventDialog').close();
+    document.getElementById('closeTagsDialog').onclick = () => document.getElementById('tagsDialog').close();
+
+    loadData();
+  </script>
+</body>
+</html>
